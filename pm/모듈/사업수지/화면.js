@@ -337,14 +337,51 @@ function duesT(s,o){var D=dues(s,o);if(!D)return"";var f=function(v){return v<0?
 function duesBox(s,o){if(s.mode!=="uni")return"";if(!o.oldAuto)return'<div class="bzC"><h3>조합원 추정 분담금</h3><p class="bzNote">위 「기존 단지(종전) 현황」에 평형별 세대·종전평가를 넣으면 평형별 분담금 표가 나옵니다.</p></div>';
  return'<div class="bzC"><h3>조합원 추정 분담금 <small>세대당 · 억원</small></h3><div style="overflow-x:auto">'+duesT(s,o)+'</div><p class="bzNote">권리가액 = 종전평가 × 비례율, 분담금 = 새 아파트 조합원 분양가(공급 평당 '+n0((+s.pM||0)/1e4)+'만원) − 권리가액. 이주비 이자·중도금 이자 등 개인 부담은 빠져 있습니다. 실제 금액은 감정평가와 관리처분계획으로 정해집니다.</p></div>'}
 function planSvg(s,o,W,H){if(!s.zone||s.zone.length<3)return"";W=W||640;H=H||440;var z2=s.zone2&&s.zone2.length>2?s.zone2:null,c=cen(s.zone.concat(z2||[])),Z=toXY(s.zone,c),Z2=z2?toXY(z2,c):null,lo=layout(s,o),R=lo?lo.rects.map(function(r){return toXY(r,c)}):[];
- var ZA=Z.concat(Z2||[]),xs=ZA.map(function(p){return p[0]}),ys=ZA.map(function(p){return p[1]}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),pd=34,sc=Math.min((W-2*pd)/((x1-x0)||1),(H-2*pd-16)/((y1-y0)||1));
- var ox=Math.max(0,(W-2*pd-(x1-x0)*sc)/2),X=function(p){return(pd+ox+(p[0]-x0)*sc).toFixed(1)},Y=function(p){return(pd+(y1-p[1])*sc).toFixed(1)},pts=function(P){return P.map(function(p){return X(p)+","+Y(p)}).join(" ")};
- var L=[20,50,100,200,500].filter(function(v){return v*sc<=W*0.28}).pop()||20,g='<polygon points="'+pts(Z)+'" fill="#f3ece2" stroke="#a5462a" stroke-width="2" stroke-dasharray="7 4"/>'+(Z2?'<polygon points="'+pts(Z2)+'" fill="#f3ece2" stroke="#a5462a" stroke-width="2" stroke-dasharray="7 4"/>':'');
- if(lo)(lo.strips||[]).slice(1).forEach(function(x){g+='<polygon points="'+pts(toXY(x,c))+'" fill="#8fd0a0" fill-opacity=".6" stroke="#2f7d4a"/>'});if(lo&&lo.strip){var SP=toXY(lo.strip,c),scx=SP.reduce(function(a,p){return a+p[0]},0)/SP.length,scy=SP.reduce(function(a,p){return a+p[1]},0)/SP.length;g+='<polygon points="'+pts(SP)+'" fill="#8fd0a0" fill-opacity=".6" stroke="#2f7d4a"/><text x="'+X([scx,scy])+'" y="'+Y([scx,scy])+'" font-size="13" text-anchor="middle" fill="#1f5a33" font-weight="700">공공기여 부지</text>'}
- R.forEach(function(P,i){var f=lo&&lo.fls?lo.fls[i]:o.fl,k=f/(o.fl||1),cx=P.reduce(function(a,p){return a+p[0]},0)/4,cy=P.reduce(function(a,p){return a+p[1]},0)/4,fz=Math.max(8,Math.min(13,sc*9));g+='<polygon points="'+pts(P)+'" fill="'+(k>0.92?"#1f4e6b":k>0.8?"#3d6f8e":"#7aa3bd")+'" fill-opacity=".9" stroke="#24506b"/><text x="'+X([cx,cy])+'" y="'+(+Y([cx,cy])-1)+'" font-size="'+fz+'" text-anchor="middle" fill="#fff" font-weight="700">'+(i+1)+'동</text><text x="'+X([cx,cy])+'" y="'+(+Y([cx,cy])+fz)+'" font-size="'+(fz*0.9).toFixed(1)+'" text-anchor="middle" fill="#fff">'+f+'층</text>'});
- var nx=W-30;g+='<g transform="translate('+nx+',30)"><polygon points="0,-16 7,6 0,1 -7,6" fill="#24506b"/><text y="20" font-size="11" text-anchor="middle" fill="#24506b">북</text></g>';
- g+='<g transform="translate('+pd+','+(H-14)+')"><rect width="'+(L*sc).toFixed(1)+'" height="5" fill="#333"/><text x="'+(L*sc+6).toFixed(1)+'" y="6" font-size="11" fill="#333">'+L+'m</text></g>';
- return'<svg class="bzSvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="배치 구상도"><rect width="'+W+'" height="'+H+'" fill="#fff"/>'+g+'<text x="'+pd+'" y="18" font-size="12" fill="#555">구역 '+n0(o.siteA)+'㎡ · '+(lo?lo.rects.length:0)+'개 동 표시'+(lo&&lo.fit<lo.need?' (필요 '+lo.need+'개 중 들어간 것만)':'')+' · 동 번호 = 배치 순서</text></svg>'}
+ var HA=(function(A){A=A.slice().sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});var cr=function(o,a,b){return(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])},L1=[],U1=[];A.forEach(function(p){while(L1.length>1&&cr(L1[L1.length-2],L1[L1.length-1],p)<=0)L1.pop();L1.push(p)});A.slice().reverse().forEach(function(p){while(U1.length>1&&cr(U1[U1.length-2],U1[U1.length-1],p)<=0)U1.pop();U1.push(p)});return L1.slice(0,-1).concat(U1.slice(0,-1))})(Z.concat(Z2||[])),an=0,bw=1e18;
+ HA.forEach(function(p,i){var q=HA[(i+1)%HA.length],t=-Math.atan2(q[1]-p[1],q[0]-p[0]),cs=Math.cos(t),sn=Math.sin(t),X1=HA.map(function(v){return v[0]*cs-v[1]*sn}),Y1=HA.map(function(v){return v[0]*sn+v[1]*cs}),w=Math.max.apply(0,X1)-Math.min.apply(0,X1),hh=Math.max.apply(0,Y1)-Math.min.apply(0,Y1);if(hh>w){t+=Math.PI/2;var z=w;w=hh;hh=z}
+  var f=Math.min(W/w,H/hh);if(1/f<bw){bw=1/f;an=t}});
+ if(R.length&&R[0].length>=4){var e0=R[0][0],e1=R[0][1],e2=R[0][2],l1=Math.hypot(e1[0]-e0[0],e1[1]-e0[1]),l2=Math.hypot(e2[0]-e1[0],e2[1]-e1[1]),ta=l1>=l2?-Math.atan2(e1[1]-e0[1],e1[0]-e0[0]):-Math.atan2(e2[1]-e1[1],e2[0]-e1[0]);
+  var dd=function(a){a=a%(Math.PI/2);if(a<0)a+=Math.PI/2;return a},da=Math.abs(dd(ta)-dd(an));if(Math.min(da,Math.PI/2-da)<0.35){var k=Math.round((an-ta)/(Math.PI/2));an=ta+k*Math.PI/2}}
+ while(an>Math.PI/2)an-=Math.PI;while(an<-Math.PI/2)an+=Math.PI;
+ var rc=Math.cos(an),rs=Math.sin(an),RT=function(P){return P.map(function(p){return[p[0]*rc-p[1]*rs,p[0]*rs+p[1]*rc]})};Z=RT(Z);Z2=Z2?RT(Z2):null;R=R.map(RT);
+ var ZA=Z.concat(Z2||[]),xs=ZA.map(function(p){return p[0]}),ys=ZA.map(function(p){return p[1]}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),pd=40,sc=Math.min((W-2*pd)/((x1-x0)||1),(H-2*pd-16)/((y1-y0)||1));
+ var ox=Math.max(0,(W-2*pd-(x1-x0)*sc)/2),XY=function(p){return[pd+ox+(p[0]-x0)*sc,pd+(y1-p[1])*sc]},F2=function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)},pl=function(V){return V.map(F2).join(" ")},
+  ctr=function(V){return[V.reduce(function(a,p){return a+p[0]},0)/V.length,V.reduce(function(a,p){return a+p[1]},0)/V.length]},
+  scl=function(V,k){var q=ctr(V);return V.map(function(p){return[q[0]+(p[0]-q[0])*k,q[1]+(p[1]-q[1])*k]})},
+  off=function(V,d){var q=ctr(V);return V.map(function(p){var dx=p[0]-q[0],dy=p[1]-q[1],l=Math.hypot(dx,dy)||1;return[p[0]+dx/l*d,p[1]+dy/l*d]})},
+  pip=function(p,V){var r=false;for(var i=0,j=V.length-1;i<V.length;j=i++){if(((V[i][1]>p[1])!==(V[j][1]>p[1]))&&(p[0]<(V[j][0]-V[i][0])*(p[1]-V[i][1])/(V[j][1]-V[i][1])+V[i][0]))r=!r}return r},
+  hull=function(A){A=A.slice().sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});var cr=function(o,a,b){return(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])},L=[],U=[];A.forEach(function(p){while(L.length>1&&cr(L[L.length-2],L[L.length-1],p)<=0)L.pop();L.push(p)});A.slice().reverse().forEach(function(p){while(U.length>1&&cr(U[U.length-2],U[U.length-1],p)<=0)U.pop();U.push(p)});return L.slice(0,-1).concat(U.slice(0,-1))};
+ var ZP=[Z].concat(Z2?[Z2]:[]).map(function(V){return V.map(XY)}),SP=lo?(lo.strips||(lo.strip?[lo.strip]:[])).map(function(x){return RT(toXY(x,c)).map(XY)}):[],RP=R.map(function(P){return P.map(XY)}),m=sc,
+  L=[20,50,100,200,500].filter(function(v){return v*sc<=W*0.22}).pop()||20,g="";
+ g+='<defs><pattern id="bzHt" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#d9e8c6"/><line x1="0" y1="0" x2="0" y2="7" stroke="#9cbf7e" stroke-width="1.2"/></pattern></defs>';
+ // 둘레 도로 · 보도
+ ZP.forEach(function(V){g+='<polygon points="'+pl(off(V,12*m))+'" fill="#e4e2dc"/><polygon points="'+pl(off(V,12*m))+'" fill="none" stroke="#c9c6bd" stroke-width="1"/><polygon points="'+pl(off(V,3.5*m))+'" fill="#f1efe9" stroke="#cfcbc1" stroke-width=".8"/>'});
+ // 단지 바닥 · 경계 녹지 · 순환로
+ ZP.forEach(function(V){g+='<polygon points="'+pl(V)+'" fill="#d6e5c3" stroke="#a5462a" stroke-width="1.6" stroke-dasharray="8 4"/><polygon points="'+pl(scl(V,0.955))+'" fill="#f4f3ec"/><polygon points="'+pl(scl(V,0.9))+'" fill="none" stroke="#dedbd1" stroke-width="'+(6*m).toFixed(1)+'" stroke-linejoin="round"/><polygon points="'+pl(scl(V,0.9))+'" fill="none" stroke="#fff" stroke-width=".9" stroke-dasharray="5 4"/>'});
+ // 공공기여 공원
+ SP.forEach(function(V,i){var q=ctr(V);g+='<polygon points="'+pl(V)+'" fill="url(#bzHt)" stroke="#6f9c55" stroke-width="1.2"/>'});
+ // 그림자
+ var sh="";RP.forEach(function(P,i){var f=lo&&lo.fls?lo.fls[i]:o.fl,d=Math.min(f*0.75,22)*m;var vx=0.7*rc-0.45*rs,vy=0.7*rs+0.45*rc;sh+='<polygon points="'+pl(hull(P.concat(P.map(function(p){return[p[0]+d*vx,p[1]-d*vy]}))))+'"/>'});g+='<g fill="#6b747a" fill-opacity=".16">'+sh+'</g>';
+ // 수목
+ var xs2=[],ys2=[];ZP.forEach(function(V){V.forEach(function(p){xs2.push(p[0]);ys2.push(p[1])})});var stp=Math.max(6,9*m),BQ=RP.map(function(P){return scl(P,1.5)}),tr="";
+ for(var y=Math.min.apply(0,ys2),ii=0;y<=Math.max.apply(0,ys2);y+=stp,ii++)for(var x=Math.min.apply(0,xs2),jj=0;x<=Math.max.apply(0,xs2);x+=stp,jj++){var hs=((ii*73856093)^(jj*19349663))>>>0,p=[x+((hs%100)/100-0.5)*stp*0.8,y+(((hs>>>8)%100)/100-0.5)*stp*0.8];
+  if(!ZP.some(function(V){return pip(p,scl(V,0.975))}))continue;if(BQ.some(function(V){return pip(p,V)}))continue;if(ZP.some(function(V){return pip(p,scl(V,0.93))&&!pip(p,scl(V,0.87))}))continue;
+  var pk=SP.some(function(V){return pip(p,V)}),edge=ZP.some(function(V){return!pip(p,scl(V,0.95))});if(!pk&&!edge&&(hs>>>16)%3!==0)continue;
+  if(SP.length){var q0=ctr(SP[0]);if(Math.abs(p[0]-q0[0])<62&&Math.abs(p[1]-q0[1])<11)continue}if(pk&&(hs>>>18)%10<3)continue;
+  var r=Math.max(2.2,(2.4+((hs>>>4)%10)/10*1.4)*m),tc=["#a9cc86","#9cc27e","#b7d494"][(hs>>>22)%3];tr+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+tc+'"/>'}
+ g+='<g fill-opacity=".92" stroke="#5f8f45" stroke-width=".7">'+tr+'</g>';
+ if(SP.length){var q1=ctr(SP[0]);g+='<rect x="'+(q1[0]-58).toFixed(1)+'" y="'+(q1[1]-9).toFixed(1)+'" width="116" height="19" fill="#f4f3ec" fill-opacity=".92" stroke="#6f9c55" stroke-width=".8"/><text x="'+q1[0].toFixed(1)+'" y="'+(q1[1]+5).toFixed(1)+'" font-size="12" text-anchor="middle" fill="#3d6b2c" font-weight="700">공공기여 공원·녹지</text>'}
+ // 건물
+ RP.forEach(function(P,i){var f=lo&&lo.fls?lo.fls[i]:o.fl,k=f/(o.fl||1),q=ctr(P),fz=Math.max(8,Math.min(12,sc*8));
+  g+='<polygon points="'+pl(P)+'" fill="'+(k>0.92?"#ffffff":k>0.8?"#fbfbf9":"#f6f6f2")+'" stroke="#2b3238" stroke-width="1.4"/><polygon points="'+pl(scl(P,0.82))+'" fill="none" stroke="#9aa3a9" stroke-width=".6"/>'+
+   '<text x="'+q[0].toFixed(1)+'" y="'+(q[1]-1).toFixed(1)+'" font-size="'+fz.toFixed(1)+'" text-anchor="middle" fill="#2b3238" font-weight="700">'+(101+i)+'동</text><text x="'+q[0].toFixed(1)+'" y="'+(q[1]+fz).toFixed(1)+'" font-size="'+(fz*0.85).toFixed(1)+'" text-anchor="middle" fill="#5a646b">'+f+'층</text>'});
+ // 방위 · 축척
+ var nx=W-34,nd=(-an*180/Math.PI).toFixed(1);g+='<g transform="translate('+nx+',38)"><circle r="18" fill="#fff" stroke="#2b3238" stroke-width="1"/><g transform="rotate('+nd+')"><polygon points="0,-15 6,7 0,3 -6,7" fill="#2b3238"/><text y="-21" font-size="10" text-anchor="middle" fill="#2b3238" font-weight="700" transform="rotate('+(-nd)+' 0 -24)">북</text></g></g>';
+ var u=L*sc/4,sb="";for(var q=0;q<4;q++)sb+='<rect x="'+(q*u).toFixed(1)+'" width="'+u.toFixed(1)+'" height="5" fill="'+(q%2?"#fff":"#2b3238")+'" stroke="#2b3238" stroke-width=".8"/>';
+ g+='<g transform="translate('+pd+','+(H-16)+')">'+sb+'<text x="0" y="16" font-size="10" fill="#2b3238">0</text><text x="'+(L*sc).toFixed(1)+'" y="16" font-size="10" fill="#2b3238" text-anchor="middle">'+L+'m</text></g>';
+ // 범례
+ var lx=W-210,ly=H-58;g+='<g font-size="10" fill="#2b3238"><rect x="'+lx+'" y="'+ly+'" width="198" height="48" fill="#fff" fill-opacity=".92" stroke="#c9c6bd"/><rect x="'+(lx+8)+'" y="'+(ly+8)+'" width="14" height="9" fill="#fff" stroke="#2b3238"/><text x="'+(lx+28)+'" y="'+(ly+16)+'">계획 동 (동 번호 · 층수)</text><rect x="'+(lx+8)+'" y="'+(ly+22)+'" width="14" height="9" fill="url(#bzHt)" stroke="#6f9c55"/><text x="'+(lx+28)+'" y="'+(ly+30)+'">공공기여 공원·녹지</text><line x1="'+(lx+8)+'" y1="'+(ly+40)+'" x2="'+(lx+22)+'" y2="'+(ly+40)+'" stroke="#a5462a" stroke-width="1.6" stroke-dasharray="4 2"/><text x="'+(lx+28)+'" y="'+(ly+43)+'">사업 구역 경계 (측량 전)</text></g>';
+ return'<svg class="bzSvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="배치 구상도"><rect width="'+W+'" height="'+H+'" fill="#faf9f5"/>'+g+'<text x="'+pd+'" y="20" font-size="12" fill="#5a646b">구역 '+n0(o.siteA)+'㎡ · '+(lo?lo.rects.length:0)+'개 동'+(lo&&lo.fit<lo.need?' (필요 '+lo.need+'개 중 들어간 것만)':'')+' · 그림자는 오후 해 기준 · 구상용</text></svg>'}
 
 // ③ 사업수지
 function tab3(s,o){var u=s.mode==="uni";
@@ -436,15 +473,80 @@ function tblTxt(t,T){var L=txtRows(t);if(L.length<2)return"";return T(L.map(func
 function poiL(b){var L=txtRows(b.poi);if(L.length<2)return[];var h=L[0],ia=h.indexOf("위도"),io=h.indexOf("경도");if(ia<0||io<0)return[];return L.slice(1).map(function(r,j){return{n:j+1,nm:r[0],lat:+r[ia],lng:+r[io]}}).filter(function(p){return isFinite(p.lat)&&isFinite(p.lng)&&p.lat})}
 function poiT(b,T){var L=txtRows(b.poi);if(L.length<2)return"";var h=L[0],keep=h.map(function(x,i){return/^(위도|경도)$/.test(x)?-1:i}).filter(function(i){return i>=0});return T([["번호"].concat(keep.map(function(i){return E(h[i])}))].concat(L.slice(1).map(function(r,j){return[String(j+1)].concat(keep.map(function(i){return E(r[i]||"")}))})))}
 function fitG(F){var g={};F.forEach(function(f){var k=f.have;if(!g[k]||f.ex<g[k].ex)g[k]=f});return F.filter(function(f){return g[f.have]===f})}
+// ── 조감 배치도 (2026-12-01 고도화) ──
+function aero3d(s,o,lo,B,P,F,mpp,fs){var m1=1/mpp,out="",ZS=[s.zone].concat(s.zone2&&s.zone2.length>2?[s.zone2]:[]).map(function(zz){return zz.map(P)}),SP=(lo.strips||(lo.strip?[lo.strip]:[])).map(function(x){return x.map(P)});
+ var pip=function(p,V){var c=false;for(var i=0,j=V.length-1;i<V.length;j=i++){if(((V[i][1]>p[1])!==(V[j][1]>p[1]))&&(p[0]<(V[j][0]-V[i][0])*(p[1]-V[i][1])/(V[j][1]-V[i][1])+V[i][0]))c=!c}return c},
+  ctr=function(V){return[V.reduce(function(a,p){return a+p[0]},0)/V.length,V.reduce(function(a,p){return a+p[1]},0)/V.length]},
+  sc=function(V,k){var c=ctr(V);return V.map(function(p){return[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k]})},
+  hull=function(A){A=A.slice().sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});var cr=function(o,a,b){return(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])},L=[],U=[];A.forEach(function(p){while(L.length>1&&cr(L[L.length-2],L[L.length-1],p)<=0)L.pop();L.push(p)});A.slice().reverse().forEach(function(p){while(U.length>1&&cr(U[U.length-2],U[U.length-1],p)<=0)U.pop();U.push(p)});return L.slice(0,-1).concat(U.slice(0,-1))},
+  lerp=function(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]},
+  pl=function(V){return V.map(F).join(" ")},flh=+s.flh||2.9,K=0.8,R=function(n){var x=Math.sin(n*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
+ out+='<defs>'+[["bzT1","#a8c98a","#6f9a55","#46703a"],["bzT2","#b9cf8f","#82a35c","#5a7b3e"],["bzT3","#95b98a","#5f8a58","#3c6239"]].map(function(t){return'<radialGradient id="'+t[0]+'" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="'+t[1]+'"/><stop offset=".55" stop-color="'+t[2]+'"/><stop offset="1" stop-color="'+t[3]+'"/></radialGradient>'}).join("")+
+  '<linearGradient id="bzSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'+
+  '<filter id="bzSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="'+(1.2*m1).toFixed(2)+'"/></filter></defs>';
+ // 1) 바닥: 잔디 → 둘레 생울타리 → 순환로 → 동 앞 포장 마당
+ ZS.forEach(function(V){out+='<polygon points="'+pl(V)+'" fill="#cbd8b0" fill-opacity=".96"/><polygon points="'+pl(sc(V,0.975))+'" fill="none" stroke="#7f9e67" stroke-width="'+(4*m1).toFixed(1)+'" stroke-linejoin="round" stroke-opacity=".8"/>'});
+ // 공원: 바탕 + 얼룩 + 굽은 산책길
+ SP.forEach(function(V,vi){out+='<polygon points="'+pl(V)+'" fill="#bfd29c"/>';var bb=V.reduce(function(a,p){return[Math.min(a[0],p[0]),Math.min(a[1],p[1]),Math.max(a[2],p[0]),Math.max(a[3],p[1])]},[1e9,1e9,-1e9,-1e9]),bl="";
+  for(var q=0;q<60;q++){var p=[bb[0]+R(q*7+vi)*(bb[2]-bb[0]),bb[1]+R(q*13+5+vi)*(bb[3]-bb[1])];if(!pip(p,V))continue;bl+='<ellipse cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" rx="'+((6+R(q*3)*10)*m1).toFixed(1)+'" ry="'+((4+R(q*5)*7)*m1).toFixed(1)+'" fill="'+(q%2?"#d3e0b6":"#aec58a")+'"/>'}
+  out+='<g fill-opacity=".55" clip-path="none">'+bl+'</g>';
+  var E=[0,1,2,3].map(function(j){return[V[j],V[(j+1)%V.length]]}).sort(function(a,b){return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])-Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1])}),A=lerp(E[0][0],E[0][1],.5),Bm=lerp(E[1][0],E[1][1],.5),dx=Bm[0]-A[0],dy=Bm[1]-A[1],ln=Math.hypot(dx,dy)||1,nx=-dy/ln,ny=dx/ln,w=Math.min(Math.hypot(E[0][0][0]-E[0][1][0],E[0][0][1]-E[0][1][1])*0.22,14*m1),d="";
+  for(var t=0.04;t<=0.961;t+=0.02){var b=lerp(A,Bm,t),o2=Math.sin(t*Math.PI*3)*w;d+=(d?"L":"M")+F([b[0]+nx*o2,b[1]+ny*o2])}
+  out+='<path d="'+d+'" fill="none" stroke="#e9e2cf" stroke-width="'+(3.2*m1).toFixed(1)+'" stroke-linecap="round"/><path d="'+d+'" fill="none" stroke="#cfc5ab" stroke-width="'+(0.5*m1).toFixed(1)+'" stroke-dasharray="'+(2*m1).toFixed(1)+' '+(2*m1).toFixed(1)+'"/>';
+  var pc=lerp(A,Bm,.5);out+='<ellipse cx="'+pc[0].toFixed(1)+'" cy="'+pc[1].toFixed(1)+'" rx="'+(9*m1).toFixed(1)+'" ry="'+(6*m1).toFixed(1)+'" fill="#ece5d2" stroke="#cfc5ab" stroke-width="'+(0.5*m1).toFixed(1)+'"/>'});
+ ZS.forEach(function(V){var r=sc(V,0.905);out+='<polygon points="'+pl(r)+'" fill="none" stroke="#bdb6a4" stroke-width="'+(8*m1).toFixed(1)+'" stroke-linejoin="round"/><polygon points="'+pl(r)+'" fill="none" stroke="#e7e1d2" stroke-width="'+(6.6*m1).toFixed(1)+'" stroke-linejoin="round"/>'});
+ B.forEach(function(b){b.h=(b.f*flh+3)*m1*K});
+ out+='<g fill="#e9e5da" stroke="#cfc8b6" stroke-width="'+(0.4*m1).toFixed(1)+'">'+B.map(function(b){return'<polygon points="'+pl(sc(b.Q,1.65))+'"/>'}).join("")+'</g>';
+ // 2) 그림자 (부드럽게)
+ var sh="";B.forEach(function(b){var d=[b.h*0.6,-b.h*0.3];sh+='<polygon points="'+pl(hull(b.Q.concat(b.Q.map(function(p){return[p[0]+d[0],p[1]+d[1]]}))))+'"/>'});
+ out+='<g fill="#22303a" fill-opacity=".3" filter="url(#bzSoft)">'+sh+'</g>';
+ // 3) 수목
+ var all=ZS.reduce(function(a,V){return a.concat(V)},[]),xs=all.map(function(p){return p[0]}),ys=all.map(function(p){return p[1]}),stp=8*m1,BQ=B.map(function(b){return sc(b.Q,1.75)}),TR=[];
+ for(var y=Math.min.apply(0,ys),ii=0;y<=Math.max.apply(0,ys);y+=stp,ii++)for(var x=Math.min.apply(0,xs),jj=0;x<=Math.max.apply(0,xs);x+=stp,jj++){var u=ii*7919+jj*104729,p=[x+(R(u)-0.5)*stp*0.9,y+(R(u+1)-0.5)*stp*0.9];
+  if(!ZS.some(function(V){return pip(p,sc(V,0.96))}))continue;if(BQ.some(function(V){return pip(p,V)}))continue;
+  if(ZS.some(function(V){return pip(p,sc(V,0.935))&&!pip(p,sc(V,0.875))}))continue;
+  var inPark=SP.some(function(V){return pip(p,V)}),edge=ZS.some(function(V){return!pip(p,sc(V,0.935))});
+  if(inPark){if(R(u+2)<0.3)continue}else if(!edge&&R(u+3)<0.55)continue;
+  TR.push([p,(2+R(u+4)*1.8)*m1*(inPark?1.15:1),Math.floor(R(u+5)*3)])}
+ TR.sort(function(a,b){return a[0][1]-b[0][1]});
+ out+='<g fill="#1f2c22" fill-opacity=".28">'+TR.map(function(t){return'<ellipse cx="'+(t[0][0]+t[1]*0.9).toFixed(1)+'" cy="'+(t[0][1]-t[1]*0.25).toFixed(1)+'" rx="'+(t[1]*1.1).toFixed(1)+'" ry="'+(t[1]*0.75).toFixed(1)+'"/>'}).join("")+'</g>';
+ out+='<g stroke="#3a5a2e" stroke-width=".5" stroke-opacity=".7">'+TR.map(function(t){return'<circle cx="'+t[0][0].toFixed(1)+'" cy="'+(t[0][1]-t[1]*0.7).toFixed(1)+'" r="'+t[1].toFixed(1)+'" fill="url(#bzT'+(t[2]+1)+')"/>'}).join("")+'</g>';
+ // 4) 건물 (뒤쪽부터) — 흰 벽 · 층마다 창 띠 · 꼭대기 2개 층 장식 · 1층 필로티
+ B.slice().sort(function(a,b){return a.cy-b.cy}).forEach(function(b){var h=b.h,Q=b.Q,T=Q.map(function(p){return[p[0],p[1]-h]}),c=ctr(Q),fh=h/b.f,sk=fh<2.2?2:1;
+   for(var j=0;j<4;j++){var a=Q[j],e=Q[(j+1)%4];if(a[1]+e[1]<Q[(j+2)%4][1]+Q[(j+3)%4][1])continue;
+    var lit=(a[0]+e[0])/2>c[0],len=Math.hypot(e[0]-a[0],e[1]-a[1]),nv=Math.max(2,Math.round(len/(3.6*m1))),up=function(p,z){return[p[0],p[1]-z]},wb="",vl="";
+    out+='<polygon points="'+F(a)+' '+F(e)+' '+F(T[(j+1)%4])+' '+F(T[j])+'" fill="'+(lit?"#f3f0ea":"#cdcac3")+'"/>';
+    for(var k=1;k<b.f-1;k+=sk){var z0=fh*(k+0.3),z1=fh*(k+0.3+0.42*sk);wb+='M'+F(up(a,z0))+'L'+F(up(e,z0))+'L'+F(up(e,z1))+'L'+F(up(a,z1))+'Z'}
+    out+='<path d="'+wb+'" fill="'+(lit?"#8fa2ad":"#66767f")+'" fill-opacity="'+(lit?".55":".7")+'"/>';
+    for(var q=1;q<nv;q++){var bt=lerp(a,e,q/nv);vl+='M'+F(up(bt,fh))+'L'+F(up(bt,h-fh*2))}
+    out+='<path d="'+vl+'" stroke="'+(lit?"#f3f0ea":"#cdcac3")+'" stroke-width="'+(0.5*m1).toFixed(1)+'" fill="none"/>';
+    out+='<polygon points="'+F(up(a,h-fh*2))+' '+F(up(e,h-fh*2))+' '+F(T[(j+1)%4])+' '+F(T[j])+'" fill="'+(lit?"#7c8d96":"#5b6a72")+'"/>';
+    out+='<polygon points="'+F(a)+' '+F(e)+' '+F(up(e,fh))+' '+F(up(a,fh))+'" fill="#3b4750" fill-opacity=".75"/>';
+    out+='<polygon points="'+F(a)+' '+F(e)+' '+F(T[(j+1)%4])+' '+F(T[j])+'" fill="'+(lit?"url(#bzSky)":"none")+'" stroke="#55626b" stroke-width=".7"/>'}
+   var cr=sc(T,0.36).map(function(p){return[p[0],p[1]-3.5*m1*K]}),cb=sc(T,0.36);
+   out+='<polygon points="'+pl(T)+'" fill="#e4e1d9" stroke="#55626b" stroke-width=".8"/><polygon points="'+pl(sc(T,0.88))+'" fill="#d6d2c8"/>';
+   for(var j2=0;j2<4;j2++){var a2=cb[j2],e2=cb[(j2+1)%4];if(a2[1]+e2[1]<cb[(j2+2)%4][1]+cb[(j2+3)%4][1])continue;out+='<polygon points="'+F(a2)+' '+F(e2)+' '+F(cr[(j2+1)%4])+' '+F(cr[j2])+'" fill="#a9b0b3"/>'}
+   out+='<polygon points="'+pl(cr)+'" fill="#c9ccc9" stroke="#7d8890" stroke-width=".5"/>';
+   b.lb=[ctr(T)[0],Math.min.apply(0,T.map(function(p){return p[1]}))-fs*0.35]});
+ // 층수 표시 (맨 위에 따로 — 건물에 가려지지 않게)
+ out+='<g font-size="'+Math.round(fs*0.62)+'" font-weight="600" text-anchor="middle" fill="#26333c" stroke="#fbfaf6" stroke-width="'+Math.max(2,Math.round(fs/10))+'" paint-order="stroke" stroke-linejoin="round">'+B.map(function(b){return'<text x="'+b.lb[0].toFixed(1)+'" y="'+b.lb[1].toFixed(1)+'">'+b.f+'층</text>'}).join("")+'</g>';
+ // 5) 구역 경계
+ ZS.forEach(function(V){out+='<polygon points="'+pl(V)+'" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="'+Math.max(6,Math.round(fs/4))+'" stroke-linejoin="round"/><polygon points="'+pl(V)+'" fill="none" stroke="#d8402a" stroke-width="'+Math.max(3,Math.round(fs/8))+'" stroke-linejoin="round" stroke-dasharray="'+(fs*0.9)+' '+(fs*0.35)+'"/>'});
+ // 6) 범례 (각진 상자)
+ var lx=fs*0.8,ly=fs*0.8,lwid=fs*14.8,lht=fs*6.9,fz=Math.round(fs*0.74);out+='<g font-size="'+fz+'" fill="#26333c"><rect x="'+lx+'" y="'+ly+'" width="'+lwid+'" height="'+lht+'" fill="#fbfaf6" fill-opacity=".93" stroke="#8c969c" stroke-width="1"/>'+
+  '<text x="'+(lx+fs*0.6)+'" y="'+(ly+fs*1.25)+'" font-weight="700" font-size="'+Math.round(fs*0.8)+'">범례</text><line x1="'+(lx+fs*0.6)+'" y1="'+(ly+fs*1.6)+'" x2="'+(lx+lwid-fs*0.6)+'" y2="'+(ly+fs*1.6)+'" stroke="#8c969c" stroke-width=".8"/>'+
+  '<rect x="'+(lx+fs*0.6)+'" y="'+(ly+fs*2.05)+'" width="'+fs+'" height="'+(fs*0.75)+'" fill="#f3f0ea" stroke="#55626b"/><text x="'+(lx+fs*2)+'" y="'+(ly+fs*2.7)+'">계획 동 (숫자 = 층수)</text>'+
+  '<rect x="'+(lx+fs*0.6)+'" y="'+(ly+fs*3.15)+'" width="'+fs+'" height="'+(fs*0.75)+'" fill="#bfd29c" stroke="#7f9e67"/><text x="'+(lx+fs*2)+'" y="'+(ly+fs*3.8)+'">공공기여 공원·녹지</text>'+
+  '<line x1="'+(lx+fs*0.6)+'" y1="'+(ly+fs*4.65)+'" x2="'+(lx+fs*1.6)+'" y2="'+(ly+fs*4.65)+'" stroke="#d8402a" stroke-width="'+Math.max(2,Math.round(fs/8))+'" stroke-dasharray="'+(fs*0.3)+' '+(fs*0.12)+'"/><text x="'+(lx+fs*2)+'" y="'+(ly+fs*4.9)+'">사업 구역 경계 (측량 전)</text>'+
+  '<text x="'+(lx+fs*0.6)+'" y="'+(ly+fs*6.2)+'" font-size="'+Math.round(fs*0.62)+'" fill="#5a646b">높이 80% 축소 표현 · 그림자 오후 해 기준 · 구상용</text></g>';
+ return out}
 function phFig(sh,s,o,mode,cap,note){if(!sh||!sh.img)return"";var W=sh.W,H=sh.H,z=sh.z,P=function(q){var p=mp(q[0],q[1],z);return[p[0]-sh.x0,p[1]-sh.y0]},F=function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)},pts=function(L){return L.map(function(q){return F(P(q))}).join(" ")},g="",fs=Math.round(W/46);
  var lat0=s.zone&&s.zone.length?s.zone[0][0]:35.25,mpp=156543.03*Math.cos(lat0*Math.PI/180)/Math.pow(2,z);
  if(s.zone&&s.zone.length>2){[s.zone].concat(s.zone2&&s.zone2.length>2?[s.zone2]:[]).forEach(function(zz){g+='<polygon points="'+pts(zz)+'" fill="'+(mode==="cur"?"rgba(255,90,54,.10)":"none")+'" stroke="#ff4d2e" stroke-width="'+Math.max(4,Math.round(W/240))+'"'+(mode==="3d"?'':' stroke-dasharray="'+Math.round(W/70)+' '+Math.round(W/140)+'"')+' stroke-linejoin="round"/>'});
   if(mode!=="3d"){var cz=P(cen(s.zone.concat(s.zone2&&s.zone2.length>2?s.zone2:[])));g+='<text x="'+cz[0].toFixed(1)+'" y="'+cz[1].toFixed(1)+'" font-size="'+Math.round(fs*1.3)+'" font-weight="800" text-anchor="middle" fill="#fff" stroke="#c0301a" stroke-width="'+Math.round(fs/4)+'" paint-order="stroke"'+(mode==="wide"?' dy="-'+(fs*2.6)+'"':'')+'>'+(mode==="area"||mode==="wide"?"사업 구역":E(s.title||"사업 구역"))+'</text>'}}
- if(mode==="3d"||mode==="lay"){var lo=layout(s,o);if(lo){(lo.strips||(lo.strip?[lo.strip]:[])).forEach(function(x){g+='<polygon points="'+pts(x)+'" fill="rgba(76,175,110,.55)" stroke="#2f7d4a" stroke-width="2"/>'});
+ if(mode==="3d"||mode==="lay"){var lo=layout(s,o);if(lo){if(mode!=="3d")(lo.strips||(lo.strip?[lo.strip]:[])).forEach(function(x){g+='<polygon points="'+pts(x)+'" fill="rgba(76,175,110,.55)" stroke="#2f7d4a" stroke-width="2"/>'});
   var B=lo.rects.map(function(R,i){var f=lo.fls?lo.fls[i]:o.fl,Q=R.map(P);return{Q:Q,f:f,i:i,cy:Q.reduce(function(a,p){return a+p[1]},0)/Q.length,cx:Q.reduce(function(a,p){return a+p[0]},0)/Q.length}});
-  if(mode==="3d"){B.sort(function(a,b){return a.cy-b.cy});B.forEach(function(b){var h=(b.f*(+s.flh||2.9)+3)/mpp*0.55,T=b.Q.map(function(p){return[p[0],p[1]-h]}),r=b.f/(o.fl||1),col=r>0.92?["#e3ecf3","#9db6c9","#7893a8"]:r>0.8?["#ebf1f5","#aec3d2","#8ea8bb"]:["#f3f6f8","#bfd0db","#9fb5c4"];
-    for(var j=0;j<4;j++){var a=b.Q[j],c2=b.Q[(j+1)%4];if(a[1]+c2[1]<b.Q[(j+2)%4][1]+b.Q[(j+3)%4][1])continue;g+='<polygon points="'+F(a)+' '+F(c2)+' '+F(T[(j+1)%4])+' '+F(T[j])+'" fill="'+(j%2?col[1]:col[2])+'" stroke="#465f70" stroke-width="1"/>'}
-    var tc=[T.reduce(function(a,p){return a+p[0]},0)/4,T.reduce(function(a,p){return a+p[1]},0)/4];g+='<polygon points="'+T.map(F).join(" ")+'" fill="'+col[0]+'" stroke="#465f70" stroke-width="1.2"/><text x="'+tc[0].toFixed(1)+'" y="'+(tc[1]+fs*0.35).toFixed(1)+'" font-size="'+fs+'" font-weight="800" text-anchor="middle" fill="#1d3d52">'+b.f+'</text>'})}
+  if(mode==="3d"){g+=aero3d(s,o,lo,B,P,F,mpp,fs)}
   else B.forEach(function(b){g+='<polygon points="'+b.Q.map(F).join(" ")+'" fill="#1f4e6b" fill-opacity=".8" stroke="#fff" stroke-width="1.5"/><text x="'+b.cx.toFixed(1)+'" y="'+(b.cy+fs*0.35).toFixed(1)+'" font-size="'+Math.round(fs*0.9)+'" font-weight="700" text-anchor="middle" fill="#fff">'+(b.i+1)+'</text>'})}}
  if(mode==="wide"){var cz2=P(cen(s.zone.concat(s.zone2&&s.zone2.length>2?s.zone2:[])));g+='<circle cx="'+cz2[0].toFixed(1)+'" cy="'+cz2[1].toFixed(1)+'" r="'+(fs*2.2)+'" fill="none" stroke="#ff4d2e" stroke-width="'+Math.round(fs/3)+'"/>'}
  if(mode==="area"||mode==="wide"){var PL=poiL(box()).map(function(p){return{p:p,q:P([p.lat,p.lng])}}).filter(function(x){return x.q[0]>=0&&x.q[1]>=0&&x.q[0]<=W&&x.q[1]<=H&&(mode!=="wide"||Math.hypot(x.q[0]-P(cen(s.zone))[0],x.q[1]-P(cen(s.zone))[1])>fs*5)}),r=Math.round(fs*0.85),lf=Math.round(fs*0.95),BX=[],cz0=P(cen(s.zone.concat(s.zone2&&s.zone2.length>2?s.zone2:[])));
@@ -596,7 +698,7 @@ function repHtml(){var s=S(),o=calc(s),f=bep(s),cf=cash(s,o),k=key(),lo=layout(s
    ["전체 연면적",n0(o.gfa)+"㎡ ("+n0(o.gfaPy)+"평)","공사비 산정 기준"],["동 형태·층수",(s.btype==="tower"?"탑상형":"판상형")+" "+o.dong+"개 동 · "+(o.flMin<o.fl?o.flMin+"~":"")+o.fl+"층 (평균 "+(o.flAvg||o.fl)+"층)","최고 높이 약 "+n0(o.H)+"m · 한 층 "+(+s.ho||4)+"세대 · 가운데 높고 경계 쪽 낮게"],["주차",n0(o.pkPlan)+"대 (세대당 "+n1(o.parkPerU)+"대)","법정 "+n0(o.pkLegal)+"대 (주택건설기준 등에 관한 규정 제27조)"],
    ["부대복리시설",n0(o.welA)+"㎡",o.welL?"주민공동시설 법정 약 "+n0(o.welL)+"㎡ (세대×2.5㎡)":""],["조경",n0(o.lsc)+"㎡","대지의 "+pct(s.lsc)+" (조례 확인)"],["동 사이 간격",(+s.gap||0.5)+" × 높이 (채광 방향)"+(+s.sidk?" · 옆 동 "+s.sidk+" × 높이":" · 옆 동 "+(+s.sidg||10)+"m"),"건축법 시행령 제86조 — 창원시 건축조례 확인 필요"],
    ["정북 일조",(s.nDay==null||s.nDay===""||+s.nDay)?"북쪽 경계에서 높이의 1/2 이상":"적용 안 함","건축법 시행령 제86조 (일반주거지역)"+(+s.nRoad?" · 북쪽 도로·공원 "+s.nRoad+"m 중심선 기준":"")],["경계 이격",(+s.setb||6)+"m","대지 경계에서 동까지 (가정)"]])+
-  H2("배치·단면 구상",1)+(s.zone&&s.zone.length>2?'<div class="fig"><b>[그림 1] 배치 구상도</b> <span class="n">— 숫자 = 동 번호·층수 · 진할수록 높은 동 · 초록 = 공공기여 부지 · 실제 배치·향·동 형태는 건축계획·심의에서 정함</span>'+planSvg(s,o,1000,300)+'</div>':'')+'<div class="fig"><b>[그림 2] 단면 구상 (동별 층수)</b>'+massSvg(o)+'</div>'+
+  H2("배치·단면 구상",1)+(s.zone&&s.zone.length>2?'<div class="fig"><b>[그림 1] 배치 구상도</b> <span class="n">— 숫자 = 동 번호·층수 · 빗금 = 공공기여 공원·녹지 · 구역의 긴 쪽을 가로로 놓고 그림(방위표 참고) · 실제 배치·향·동 형태는 건축계획·심의에서 정함</span>'+planSvg(s,o,1000,470)+'</div>':'')+'<div class="fig"><b>[그림 2] 단면 구상 (동별 층수)</b>'+massSvg(o)+'</div>'+
   H2("주택 공급 및 평형 배정")+T([["평형","전용㎡","공급㎡ (평)","세대","비율"].concat(u?["조합원"]:[]).concat(["일반분양","임대·인수"])].concat(o.T.map(function(x){return[E(x.t),n1(x.ex),n1(x.sup)+" ("+n1(x.sup/PY)+")",n0(x.n),pct(o.units?x.n/o.units*100:0)].concat(u?[n0(x.m)]:[]).concat([n0(x.s),n0(x.k)])})).concat([["<b>합계</b>","","","<b>"+n0(o.units)+"</b>","100%"].concat(u?["<b>"+n0(o.memN)+"</b>"]:[]).concat(["<b>"+n0(o.T.reduce(function(a,x){return a+x.s},0))+"</b>","<b>"+n0(o.takeN)+"</b>"])]))+
   (o.natN?'<p class="n">임대·인수 중 '+o.natN+'세대는 법적상한용적률 초과분 국민주택 (도시정비법 제54조).</p>':'')+(o.memShort?'<p class="warn">분양 세대가 분양신청 조합원보다 '+n0(o.memShort)+'세대 모자람 — 용적률·배치 조정 필요</p>':'')+
   (o.fit&&o.fit.length?'<div class="fig"><h3>평형별 조합원 배정 판정</h3>'+T([["기존 평형 이상","조합원 (분양신청)","새 같은 크기 이상 분양","판정"]].concat(fitG(o.fit).map(function(f){return["전용 "+n1(f.ex)+"㎡ 이상",n0(f.need)+"명",n0(f.have)+"세대",f.need>f.have?"<b>"+n0(f.need-f.have)+" 모자람</b>":"충분"]})))+'<p class="n">지금 사는 집보다 작은 집을 받는 조합원이 없도록 기존 평형 이상 공급 세대를 비교 (임대·국민주택 인수분 제외).</p></div>':'')+
