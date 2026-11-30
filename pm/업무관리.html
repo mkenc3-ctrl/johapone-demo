@@ -7,6 +7,7 @@
 <script>(window.SITE_FILES||[]).forEach(function(n){document.write('<script src="현장/'+encodeURIComponent(n)+'.js?v='+Date.now()+'"><\/script>')})</script>
 <script src="모듈/명함관리/화면.js"></script>
 <script src="모듈/직원관리/화면.js"></script>
+<script src="모듈/사업수지/화면.js"></script>
 <style>
 :root{--paper:#fff;--card:#fff;--ink:#151719;--sub:#5f6368;--line:#e1e3e6;--line2:#c6c9cd;--acc:#151719;--acc2:#eef0f2;--gold:#97763a;--now:#edf1f4;--ok:#2f6b45;--warn:#b3261e;--red:#b3261e}
 *{box-sizing:border-box}
@@ -2663,9 +2664,9 @@ function evCsv(){var q=function(v){v=String(v==null?"":v);return/[",\n]/.test(v)
 function render(){
  $("siteSel").innerHTML=CATS.map(function(c){var opts=SITES.map(function(x,i){return catOf(x)===c?'<option value="'+i+'"'+(i===cur?" selected":"")+'>'+esc(nm(x))+'</option>':''}).join("");return opts?'<optgroup label="'+c+'">'+opts+'</optgroup>':''}).join("");
  $("catTag").textContent=catOf(S());$("catTag").className="cat c"+CATS.indexOf(catOf(S()));
- var BV=/^(전체|일정|올리기|연락처|명함|직원|현장삭제|보고서|사진|사용법|찾기|경비|비례율|주변 비례율|전국 정비사업|PM업무|열람기록)$/.test(view);$("tabs").hidden=BV;$("catTag").hidden=BV;$("tabs").innerHTML=TABS.filter(function(t){return t[0]!=="전체"}).map(function(t){return'<button class="'+(t[0]===view?"on":"")+'" onclick="go(\''+t[0]+'\')"><b>'+(window.icSvg&&TABI[t[0]]?icSvg(TABI[t[0]]):t[1])+'</b>'+t[0]+'</button>'}).join("");
+ var BV=/^(전체|일정|올리기|연락처|명함|직원|현장삭제|가설계|보고서|사진|사용법|찾기|경비|비례율|주변 비례율|전국 정비사업|PM업무|열람기록)$/.test(view);$("tabs").hidden=BV;$("catTag").hidden=BV;$("tabs").innerHTML=TABS.filter(function(t){return t[0]!=="전체"}).map(function(t){return'<button class="'+(t[0]===view?"on":"")+'" onclick="go(\''+t[0]+'\')"><b>'+(window.icSvg&&TABI[t[0]]?icSvg(TABI[t[0]]):t[1])+'</b>'+t[0]+'</button>'}).join("");
  $("side").innerHTML=side();$("curName").textContent=view==="전체"?"":BV?view:nm(S());
- $("main").innerHTML={전체:overview,홈:home,단계:stages,서류:docs,결과:results,기록:logs,일정:bdSched,올리기:bdPost,연락처:contacts,명함:function(){return window.BC?BC.view():""},직원:function(){return window.SF?SF.view():""},현장삭제:sdView,보고서:report,사진:album,사용법:help,찾기:findAll,경비:expView,비례율:rtView,"주변 비례율":rtNearView,"전국 정비사업":nzView,PM업무:pmView,집계:cntView,동의율:ccView,열람기록:piView,지도:mapView,최근문서:rcView,비교표:cmpView}[view]();bdThumbs();
+ $("main").innerHTML={전체:overview,홈:home,단계:stages,서류:docs,결과:results,기록:logs,일정:bdSched,올리기:bdPost,연락처:contacts,명함:function(){return window.BC?BC.view():""},직원:function(){return window.SF?SF.view():""},현장삭제:sdView,가설계:function(){return window.BZ?BZ.view():""},보고서:report,사진:album,사용법:help,찾기:findAll,경비:expView,비례율:rtView,"주변 비례율":rtNearView,"전국 정비사업":nzView,PM업무:pmView,집계:cntView,동의율:ccView,열람기록:piView,지도:mapView,최근문서:rcView,비교표:cmpView}[view]();bdThumbs();
  if(BD.pre){var ps=$(view==="일정"?"evS":"poS");if(ps){ps.value=BD.pre;BD.pre=""}}
  else if(view==="올리기"||view==="경비"){var pz=$(view==="경비"?"exS":"poS"),ls=lastSite();if(pz&&!pz.value&&ls&&[].some.call(pz.options,function(x){return x.value===ls}))pz.value=ls}
  $("backB").hidden=(depth===0&&view==="전체");
@@ -2716,7 +2717,7 @@ function toolbar(){var pc=!window.__AT,G=[],T=function(on,ic,lb,cls,extra){retur
  var v=siteIdx(/투·개표/),k=siteIdx(/기타 서류/);
  G.push(["📅 일정·소통",[T("go('일정')","📅","일정","",'<span data-bd="event">'+badge('event')+'</span>'),T("go('올리기')","📮","여기에 올리기","",'<span data-bd="post">'+badge('post')+'</span>'),T("go('보고서')","🗒","주간 보고"),T("goAlbum()","📷","사진첩"),T("pmGo('todo')","📝","회의록→<wbr>할&nbsp;일")]]);
  G.push(["🗂 PM 업무",[T("go('직원')","👥","직원·담당·카드"),T("pmGo('ctr')","📑","계약·용역"),T("pmGo('mtg')","🏛","총회·이사회"),T("pmGo('due')","⏰","인허가 기한"),T("pmGo('cmp')","🙋","민원·문의")]]);
- G.push(["💰 돈·사업성",[T("go('경비')","💳","경비"),T("pmGo('fund')","🏦","자금 계획"),T("go('비례율')","🧮","비례율 계산","rtTool"),T("go('주변 비례율')","📍","주변 비례율","rtTool"),T("calcOpen()","🔢","계산기")]]);
+ G.push(["💰 돈·사업성",[T("go('가설계')","🏗","가설계·<wbr>사업수지"),T("go('경비')","💳","경비"),T("pmGo('fund')","🏦","자금 계획"),T("go('비례율')","🧮","비례율 계산","rtTool"),T("go('주변 비례율')","📍","주변 비례율","rtTool"),T("calcOpen()","🔢","계산기")]]);
  G.push(["📍 현장 한눈에",[T("go('지도')","🗺","현장 지도"),T("go('비교표')","📊","현장 비교표"),T("go('전국 정비사업')","🧭","전국 정비사업")].concat(v>=0?[T("pick("+v+")","🗳","투·개표")]:[])]);
  G.push(["📁 문서·서식·연락처",[T("go('서류',1)","🔍","서류 찾기")].concat(pc?[T("RECENT=null;go('최근문서')","🆕","최근 문서"),T("openRoot()","🗂","문서함")]:[]).concat(['<a class="tool" href="서식함/index.html"><b>📄</b>서식함</a>',T("go('명함')","📇","명함 관리"),T("go('연락처')","📞","연락처")]).concat(k>=0?[T("pick("+k+")","🏢","회사 명함")]:[]).concat([T("go('사용법')","❓","사용법")])]);
  var o=window.TG_OPEN;if(o==null){try{o=localStorage.getItem("pm_tg")}catch(e){}o=o==null?"":o;window.TG_OPEN=o}
