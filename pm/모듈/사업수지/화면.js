@@ -222,7 +222,7 @@ function out(s,o){return[out1,out2,out3,out4,function(){return""}][BZ.tab-1](s,o
 
 // ① 구역 지정
 function tab1(s,o){var st=SITES[cur],has=st&&st.zone&&st.zone.length>2;
- return'<div class="bzC"><h3>사업 개요 <small>검토서 머리에 들어갑니다</small></h3><div class="bzG">'+txt('title','사업명','예) 팔용동 벽산블루밍 A·B단지 통합 재건축')+txt('addr','위치','예) 창원시 의창구 팔용동 122 일원')+txt('memo','이 안의 설명 (안 비교에 표시)','예) 현행 3종 · 기본계획 허용용적률')+'<label style="grid-column:1/-1">자료 출처·전제 (한 줄에 하나, 검토서 유의사항에 들어감)<textarea onchange="BZ.u(&#39;src&#39;,this.value,0)">'+E(s.src||'')+'</textarea></label></div></div><div class="bzC"><h3>구역 경계 그리기 <small>지도를 눌러 꼭짓점을 찍으면 면적이 자동 계산됩니다</small></h3>'+
+ return'<div class="bzC"><h3>사업 개요 <small>검토서 머리에 들어갑니다</small></h3><div class="bzG">'+txt('title','사업명','예) OO동 OO아파트 재건축정비사업')+txt('addr','위치','예) OO시 OO구 OO동 123 일원')+txt('memo','이 안의 설명 (안 비교에 표시)','예) 현행 3종 · 기본계획 허용용적률')+'<label style="grid-column:1/-1">자료 출처·전제 (한 줄에 하나, 검토서 유의사항에 들어감)<textarea onchange="BZ.u(&#39;src&#39;,this.value,0)">'+E(s.src||'')+'</textarea></label></div></div><div class="bzC"><h3>구역 경계 그리기 <small>지도를 눌러 꼭짓점을 찍으면 면적이 자동 계산됩니다</small></h3>'+
   '<div class="bzMb"><button class="btn'+(BZ.draw?' on':'')+'" onclick="BZ.dr()">'+(BZ.draw?'✔ 그리기 끝':'✏ 구역 그리기 시작')+'</button><button class="btn" onclick="BZ.undo()">↶ 마지막 점 지우기</button><button class="btn" onclick="BZ.clr()">🗑 경계 지우기</button>'+
   (has?'<button class="btn" onclick="BZ.fromSite()">📍 현장 구역 경계 불러오기</button>':'')+'<button class="btn" onclick="BZ.find()">🔍 주소로 찾기</button></div><div id="bzMap"></div>'+
   '<p class="bzNote">오른쪽 위에서 「위성 사진」으로 바꾸면 단지 경계를 보며 그릴 수 있습니다. 지적 경계와 다를 수 있으니, 정확한 면적은 아래 「구역 면적」에 직접 넣으세요(그린 경계가 있으면 그 면적을 씁니다).</p></div>'+
