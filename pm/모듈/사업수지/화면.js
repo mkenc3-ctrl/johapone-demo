@@ -51,7 +51,10 @@ function blank(m,nm){return{nm:nm||"1안",mode:m||"dev",zone:[],area:0,dona:m===
  com:2,wel:2,pkC:134,eff:76,types:[{t:"59㎡",ex:59.97,mix:30},{t:"84㎡",ex:84.97,mix:60},{t:"114㎡",ex:114.9,mix:10}],rent:0,
  rg:"광역시·수도권 시",prt:1.3,car:35,sub:15,maxFl:25,ho:4,flh:2.9,dep:13,setb:6,gap:0.5,sidg:10,ang:0,lsc:30,fpk:1.5,
  pA:16000000,pC:20000000,pR:3500000,pM:12000000,memN:0,oldTot:0,oldG:0,mvTot:0,mvR:5,mvY:3,
- pfS:50,pfR:6.5,pfFee:2,pfY:2.5,pfAvg:80,mon:36,con:30,pre:3,it:items(m)}}
+ pfS:50,pfR:6.5,pfFee:2,pfY:2.5,pfAvg:80,mon:36,con:30,pre:3,it:items(m),
+ title:"",addr:"",src:"",oldFar:0,old:[],cashOut:0}}
+// 종전(기존 단지) 표를 넣었으면 1(자동), 아니면 직접 넣은 종전자산 총액
+function OT(s){return(s.old||[]).some(function(r){return+r.n>0})?1:(+s.oldTot||0)}
 
 // ── 저장 (이 기기) ──
 function ld(){var A;try{A=JSON.parse(localStorage.getItem("pm_bz")||"null")}catch(e){}return A||{site:"",sites:{}}}
@@ -80,7 +83,7 @@ function dEdge(p,P){var m=1e9;for(var i=0;i<P.length;i++)m=Math.min(m,dSeg(p,P[i
 
 // ── 계산 ──
 function calc(s){var o={};s=s||S();
- o.siteA=s.zone&&s.zone.length>2?polyA(s.zone):(+s.area||0);o.net=o.siteA*(1-(+s.dona||0)/100);
+ o.mapA=s.zone&&s.zone.length>2?polyA(s.zone):0;o.aFix=!!(+s.aFix&&+s.area);o.siteA=o.aFix?+s.area:(o.mapA||(+s.area||0));o.net=o.siteA*(1-(+s.dona||0)/100);
  var lim=ZU[s.zu]||[60,250];o.bcrL=lim[0];o.farL=lim[1];o.farP=+s.far||lim[1];o.farE=s.farUp&&+s.farL>o.farP?+s.farL:o.farP;
  o.gfaF=o.net*o.farE/100;o.comA=o.gfaF*(+s.com||0)/100;o.resA=o.gfaF-o.comA;o.welA=o.resA*(+s.wel||0)/100;o.uA=o.resA-o.welA;
  var eff=Math.max(40,Math.min(95,+s.eff||76))/100,T=(s.types||[]).filter(function(t){return+t.ex>0&&+t.mix>0}),ms=T.reduce(function(a,t){return a+(+t.mix)},0)||1;
@@ -94,8 +97,12 @@ function calc(s){var o={};s=s||S();
  o.natN=sm?Math.min(sm.n,Math.round(natA/sm.sup)):0;o.rentN=Math.round((U-o.natN)*(+s.rent||0)/100);
  L.forEach(function(x){x.k=0;x.g=x.n});if(sm){var tk=o.natN+o.rentN,q=L.slice().sort(function(a,b){return a.ex-b.ex});q.forEach(function(x){var t=Math.min(x.g,tk);x.k=t;x.g-=t;tk-=t})}
  o.takeN=o.natN+o.rentN;
+ // 종전(기존 단지) — 평형별 세대·종전평가 → 조합원 수·종전자산(분양신청자)·현금청산금
+ var OL=(s.old||[]).filter(function(r){return+r.n>0}),co=Math.max(0,Math.min(100,+s.cashOut||0))/100;o.old=OL;o.oldAuto=OL.length>0;
+ o.oldN=OL.reduce(function(a,r){return a+(+r.n)},0);o.oldV=OL.reduce(function(a,r){return a+(+r.n)*(+r.v||0)},0);o.oldEx=OL.reduce(function(a,r){return a+(+r.n)*(+r.ex||0)},0);
+ o.memIn=o.oldAuto?Math.round(o.oldN*(1-co)):(+s.memN||0);o.oldTotE=o.oldAuto?o.oldV*(1-co):(+s.oldTot||0);o.cashC=o.oldAuto?o.oldV*co:0;
  // 조합원 배정 (일반분양분에서 평형 비율대로)
- var gN=L.reduce(function(a,x){return a+x.g},0),mN=s.mode==="uni"?Math.min(+s.memN||0,gN):0;o.memN=mN;
+ var gN=L.reduce(function(a,x){return a+x.g},0),mN=s.mode==="uni"?Math.min(o.memIn,gN):0;o.memN=mN;o.memShort=s.mode==="uni"?Math.max(0,o.memIn-gN):0;
  L.forEach(function(x){x.m=gN?Math.round(mN*x.g/gN):0});var dm=mN-L.reduce(function(a,x){return a+x.m},0);for(var i=0;dm!==0&&i<L.length*4;i++){var x=L[i%L.length];if(dm>0&&x.m<x.g){x.m++;dm--}else if(dm<0&&x.m>0){x.m--;dm++}}
  L.forEach(function(x){x.s=x.g-x.m});
  o.exSum=L.reduce(function(a,x){return a+x.ex*x.n},0);
@@ -117,15 +124,17 @@ function calc(s){var o={};s=s||S();
  var land=s.it.filter(function(c){return c.k==="land"})[0];B.land=land?val(land):0;s.it.filter(function(c){return c.g==="토지비"&&c.k!=="land"}).forEach(function(c){B.land+=val(c)});
  var cs=s.it.filter(function(c){return c.k==="cons"})[0];B.cons=cs?val(cs):0;o.landC=B.land;o.consC=B.cons;
  o.pfAmt=(s.mode==="uni"?0:o.landC)+o.consC*(+s.pfS||0)/100;
- s.it.forEach(function(c){var v;if(c.ty==="pf")v=o.pfAmt*((+s.pfFee||0)/100+(+s.pfR||0)/100*(+s.pfY||0)*(+s.pfAvg||0)/100);else if(c.ty==="mv")v=(+s.mvTot||0)*(+s.mvR||0)/100*(+s.mvY||0);else if(c.ty==="rs")return;else v=val(c);
+ s.it.forEach(function(c){var v;if(c.ty==="pf")v=o.pfAmt*((+s.pfFee||0)/100+(+s.pfR||0)/100*(+s.pfY||0)*(+s.pfAvg||0)/100);else if(c.ty==="mv")v=(+s.mvTot||0)*(+s.mvR||0)/100*(+s.mvY||0);else if(c.ty==="rs")return;else v=val(c);if(c.k==="comp"&&!(+c.v)&&o.cashC)v=o.cashC;
   v=Math.round(v);rows.push({c:c,v:v});sum+=v;grp[c.g]=(grp[c.g]||0)+v});
  s.it.filter(function(c){return c.ty==="rs"}).forEach(function(c){var v=Math.round(sum*(+c.v||0)/100);rows.push({c:c,v:v});grp[c.g]=(grp[c.g]||0)+v;sum+=v});
  o.rows=rows;o.cost=sum;o.grp=grp;o.profit=o.sales-sum;o.margin=o.sales?o.profit/o.sales*100:0;
- o.ratio=s.mode==="uni"&&+s.oldTot?o.profit/(+s.oldTot)*100:0;
+ o.ratio=s.mode==="uni"&&o.oldTotE?o.profit/o.oldTotE*100:0;
  return o}
 
 // 손익분기 분양가·민감도: 일반분양가·공사비를 바꿔 다시 계산
 function tweak(s,fp,fc){var t=JSON.parse(JSON.stringify(s));t.pA=(+t.pA||0)*fp;t.pC=(+t.pC||0)*fp;t.types.forEach(function(x){if(x.p)x.p=+x.p*fp});t.it.forEach(function(c){if(c.k==="cons")c.v=(+c.v||0)*fc});return calc(t)}
+function pm100(s){if(s.mode!=="uni")return null;var t=JSON.parse(JSON.stringify(s)),g=function(p){t.pM=p;var o=calc(t);return o.profit-o.oldTotE},p1=+s.pM||1e7,p2=p1*1.25,a=g(p1),b=g(p2);if(!isFinite(a)||a===b||!calc(s).oldTotE)return null;var p=p1-a*(p2-p1)/(b-a);return p>0?p:null}
+BZ.fit100=function(){var s=S(),p=pm100(s);if(!p)return toast("종전자산·조합원 세대가 있어야 계산됩니다");s.pM=Math.round(p/1e5)*1e5;sv();render();toast("조합원 분양가를 평당 "+n0(s.pM/1e4)+"만원으로 맞췄습니다 (비례율 약 100%)")};
 function bep(s){var a=tweak(s,1,1).profit,b=tweak(s,0,1).profit;if(a===b)return null;var f=-b/(a-b);return f}
 
 // ── 배치 (구역 안에 동 놓기 — 참고용 격자 배치) ──
@@ -142,7 +151,13 @@ function leaf(){if(window.L&&L.map)return Promise.resolve();if(LP)return LP;LP=n
  var sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/"+LF+"/leaflet.js";sc.onload=ok;sc.onerror=function(){LP=null;no(new Error("load"))};document.head.appendChild(sc)});return LP}
 function mapInit(){var el=$("bzMap");if(!el)return;leaf().then(function(){if(!$("bzMap"))return;if(BZ.map){try{BZ.map.remove()}catch(e){}BZ.map=null}
  var s=S(),st=SITES[cur],z=s.zone&&s.zone.length>2?s.zone:(st&&st.zone&&st.zone.length>2?st.zone:null);
- var m=L.map("bzMap",{zoomControl:true,attributionControl:true});BZ.map=m;L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
+ var m=L.map("bzMap",{zoomControl:true,attributionControl:true});BZ.map=m;
+ var osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}),
+  sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"위성 사진 © Esri, Maxar, Earthstar Geographics"}),
+  lbl=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:.7});
+ (BZ.base==="sat"?sat:osm).addTo(m);if(BZ.base==="sat")lbl.addTo(m);
+ L.control.layers({"일반 지도":osm,"위성 사진 (경계 그리기 좋음)":sat},{"도로 이름 겹치기":lbl},{collapsed:el.offsetWidth<700,position:"topright"}).addTo(m);
+ m.on("baselayerchange",function(e){BZ.base=e.layer===sat?"sat":"osm";if(BZ.base==="sat"&&!m.hasLayer(lbl))lbl.addTo(m)});
  if(z)m.fitBounds(L.latLngBounds(z),{padding:[30,30]});else m.setView([36.35,127.9],7);
  BZ.lay=L.layerGroup().addTo(m);m.on("click",function(e){if(!BZ.draw)return;var s=S();s.zone=(s.zone||[]).concat([[+e.latlng.lat.toFixed(7),+e.latlng.lng.toFixed(7)]]);sv();refresh()});
  drawLay()}).catch(function(){var e=$("bzMap");if(e)e.innerHTML='<div class="bzNo">지도를 불러오지 못했습니다 (인터넷 연결 확인). 아래에 면적을 직접 넣어도 됩니다.</div>'})}
@@ -164,7 +179,7 @@ function css(){if($("bzCss"))return;var st=document.createElement("style");st.id
  ".bzT input,.bzT select{font-size:14px;padding:4px;width:100%;box-sizing:border-box;border:1px solid var(--line2,#c6c9cd)}.bzT td.n input{width:96px;text-align:right}.bzT .x{border:0;background:none;cursor:pointer;font-size:15px;color:#a5462a}"+
  ".bzWarn{background:#fbefe6;border-left:4px solid #b5542a;padding:8px 12px;margin:6px 0;font-size:15px}.bzOk{background:#e9f3ec;border-left:4px solid #2f6b45;padding:8px 12px;margin:6px 0;font-size:15px}.bzNote{font-size:13px;color:var(--sub,#666);margin:6px 0;line-height:1.6}"+
  ".bzSen td{text-align:center;font-variant-numeric:tabular-nums}.bzSen td.base{outline:2px solid #24506b}.bzTip{background:rgba(255,255,255,.85);border:0;box-shadow:none;font-weight:700;color:#24506b;font-size:12px}"+
- ".bz2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:820px){.bz2{grid-template-columns:1fr}#bzMap{height:340px}}.bzSvg{width:100%;height:auto;display:block}";
+ ".bz2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:820px){.bz2{grid-template-columns:1fr}#bzMap{height:340px}}.bzSvg{width:100%;height:auto;display:block}.bzG textarea{width:100%;box-sizing:border-box;font-size:15px;padding:7px;min-height:72px;border:1px solid var(--line2,#c6c9cd);font-family:inherit}";
  document.head.appendChild(st)}
 function inp(k,lab,u,o){o=o||{};var s=S(),v=s[k],f=o.f||1,dv=v===""||v==null?"":(+v/f);return'<label>'+lab+(u?' ('+u+')':'')+'<input inputmode="decimal" value="'+(dv===""?"":E(Math.round(dv*1000)/1000))+'" onchange="BZ.u(\''+k+'\',this.value,'+f+')"'+(o.ph?' placeholder="'+E(o.ph)+'"':'')+'>'+(o.i?'<i>'+o.i+'</i>':'')+'</label>'}
 function sel(k,lab,L,o){o=o||{};var s=S();return'<label>'+lab+'<select onchange="BZ.u(\''+k+'\',this.value,0)">'+L.map(function(x){return'<option'+(String(s[k])===String(x)?' selected':'')+'>'+E(x)+'</option>'}).join("")+'</select>'+(o.i?'<i>'+o.i+'</i>':'')+'</label>'}
@@ -191,12 +206,12 @@ BZ.find=async function(){var st=SITES[cur],q=await uiPrompt("찾을 주소 (예:
 
 function kpi(o,s){var g=o.profit>=0,u=s.mode==="uni";return'<div class="bzKpi" id="bzKpi"><div><small>구역 면적</small><b>'+n0(o.siteA)+'㎡</b><small>'+n1(o.siteA/PY)+'평</small></div><div><small>세대수</small><b>'+n0(o.units)+'세대</b><small>'+o.dong+'개 동 · '+o.fl+'층</small></div>'+
  '<div><small>전체 연면적</small><b>'+n0(o.gfa)+'㎡</b><small>'+n0(o.gfaPy)+'평</small></div><div><small>총 수입</small><b>'+eok(o.sales)+'억</b></div><div><small>총 지출</small><b>'+eok(o.cost)+'억</b></div>'+
- (u?'<div class="'+(o.ratio>=100?'g':'r')+'"><small>비례율 (추정)</small><b>'+(+s.oldTot?pct(o.ratio):'종전자산 입력')+'</b><small>순수익 '+eok(o.profit)+'억</small></div>':'<div class="'+(g?'g':'r')+'"><small>사업 이익</small><b>'+eok(o.profit)+'억</b><small>매출 대비 '+pct(o.margin)+'</small></div>')+'</div>'}
+ (u?'<div class="'+(o.ratio>=100?'g':'r')+'"><small>비례율 (추정)</small><b>'+(OT(s)?pct(o.ratio):'종전자산 입력')+'</b><small>순수익 '+eok(o.profit)+'억</small></div>':'<div class="'+(g?'g':'r')+'"><small>사업 이익</small><b>'+eok(o.profit)+'억</b><small>매출 대비 '+pct(o.margin)+'</small></div>')+'</div>'}
 
 BZ.view=function(){css();if(!BZ.A)BZ.A=ld();var s=S(),o=calc(s),b=box(),st=SITES[cur];
- var sites=SITES.filter(function(x){return isSite(x)}).map(function(x){return x.name});
+ var sites=SITES.filter(function(x){return isSite(x)}).map(function(x){return x.name});Object.keys(BZ.A.sites||{}).forEach(function(n){if(n!=="공통"&&sites.indexOf(n)<0)sites.push(n)});
  var h='<div class="bdw bzW"><h2 class="bdh">🏗 가설계·사업수지</h2><p class="sm">구역을 지도에 그리면(또는 면적을 넣으면) 용적률·평형 구성으로 <b>세대수·연면적·주차·동 배치</b>를 가설계하고, 그 결과로 <b>사업수지</b>(시행 분양 또는 조합 정비사업 비례율)·<b>민감도·자금 흐름</b>까지 이어서 계산합니다. 모든 값은 고칠 수 있고, 이 기기에만 저장됩니다.</p>'+
-  '<div class="bzSc"><b>현장</b><select onchange="BZ.site(this.value)"><option value="">'+E(st&&isSite(st)?"지금 현장: "+nm(st):"공통 (현장 없음)")+'</option>'+sites.map(function(n){return'<option'+(BZ.A.site===n?' selected':'')+'>'+E(n)+'</option>'}).join("")+'<option value="공통"'+(BZ.A.site==="공통"?' selected':'')+'>공통 (현장 없음)</option></select>'+
+  '<div class="bzSc"><b>현장</b><select onchange="BZ.site(this.value)"><option value="">'+E(st&&isSite(st)?"지금 현장 따라가기: "+nm(st):"공통 (현장 없음)")+'</option>'+sites.map(function(n){return'<option'+(BZ.A.site===n?' selected':'')+'>'+E(n)+'</option>'}).join("")+'<option value="공통"'+(BZ.A.site==="공통"?' selected':'')+'>공통 (현장 없음)</option></select>'+
   '<b style="margin-left:10px">안</b>'+b.L.map(function(x,i){return'<button class="'+(i===b.i?'on':'')+'" onclick="BZ.sc('+i+')">'+E(x.nm)+'</button>'}).join("")+'<button onclick="BZ.scAdd()" title="지금 안을 복사해 새 안 만들기">＋ 안 복사</button><button onclick="BZ.scName()">✏ 이름</button><button onclick="BZ.scDel()">🗑</button></div>'+
   '<div class="bzSc"><b>사업 방식</b><button class="'+(s.mode!=="uni"?'on':'')+'" onclick="BZ.mode(\'dev\')">🏢 시행(분양) 사업</button><button class="'+(s.mode==="uni"?'on':'')+'" onclick="BZ.mode(\'uni\')">🏘 조합 정비사업 (재개발·재건축)</button></div>'+
   kpi(o,s)+'<div class="bzTab">'+["① 구역 지정","② 가설계","③ 사업수지","④ 민감도·자금","⑤ 안 비교·보고서"].map(function(t,i){return'<button class="'+(BZ.tab===i+1?'on':'')+'" onclick="BZ.t('+(i+1)+')">'+t+'</button>'}).join("")+'</div><div id="bzBody">'+body(s,o)+'</div></div>';
@@ -207,17 +222,17 @@ function out(s,o){return[out1,out2,out3,out4,function(){return""}][BZ.tab-1](s,o
 
 // ① 구역 지정
 function tab1(s,o){var st=SITES[cur],has=st&&st.zone&&st.zone.length>2;
- return'<div class="bzC"><h3>구역 경계 그리기 <small>지도를 눌러 꼭짓점을 찍으면 면적이 자동 계산됩니다</small></h3>'+
+ return'<div class="bzC"><h3>사업 개요 <small>검토서 머리에 들어갑니다</small></h3><div class="bzG">'+txt('title','사업명','예) 팔용동 벽산블루밍 A·B단지 통합 재건축')+txt('addr','위치','예) 창원시 의창구 팔용동 122 일원')+txt('memo','이 안의 설명 (안 비교에 표시)','예) 현행 3종 · 기본계획 허용용적률')+'<label style="grid-column:1/-1">자료 출처·전제 (한 줄에 하나, 검토서 유의사항에 들어감)<textarea onchange="BZ.u(&#39;src&#39;,this.value,0)">'+E(s.src||'')+'</textarea></label></div></div><div class="bzC"><h3>구역 경계 그리기 <small>지도를 눌러 꼭짓점을 찍으면 면적이 자동 계산됩니다</small></h3>'+
   '<div class="bzMb"><button class="btn'+(BZ.draw?' on':'')+'" onclick="BZ.dr()">'+(BZ.draw?'✔ 그리기 끝':'✏ 구역 그리기 시작')+'</button><button class="btn" onclick="BZ.undo()">↶ 마지막 점 지우기</button><button class="btn" onclick="BZ.clr()">🗑 경계 지우기</button>'+
   (has?'<button class="btn" onclick="BZ.fromSite()">📍 현장 구역 경계 불러오기</button>':'')+'<button class="btn" onclick="BZ.find()">🔍 주소로 찾기</button></div><div id="bzMap"></div>'+
-  '<p class="bzNote">지도는 OpenStreetMap입니다. 지적 경계와 다를 수 있으니, 정확한 면적은 아래 「구역 면적」에 직접 넣으세요(그린 경계가 있으면 그 면적을 씁니다).</p></div>'+
-  '<div class="bzC"><h3>구역·용도지역</h3><div class="bzG">'+inp("area","구역 면적 (경계를 안 그렸을 때)","㎡",{ph:"예) 25000"})+inp("dona","정비기반시설 기부채납","%",{i:"도로·공원 등으로 빠지는 비율 → 남는 땅이 건축 대지"})+
+  '<p class="bzNote">오른쪽 위에서 「위성 사진」으로 바꾸면 단지 경계를 보며 그릴 수 있습니다. 지적 경계와 다를 수 있으니, 정확한 면적은 아래 「구역 면적」에 직접 넣으세요(그린 경계가 있으면 그 면적을 씁니다).</p></div>'+
+  '<div class="bzC"><h3>구역·용도지역</h3><div class="bzG">'+inp("area","구역 면적 (대장·측량 또는 경계 없을 때)","㎡",{ph:"예) 25000"})+'<label>계산에 쓸 면적<select onchange="BZ.u(&#39;aFix&#39;,+this.value,0)"><option value="0"'+(!+s.aFix?' selected':'')+'>지도에 그린 경계 면적</option><option value="1"'+(+s.aFix?' selected':'')+'>입력한 면적 (대장·측량)</option></select><i>지도 경계는 배치 그림에만 쓰고 계산은 대장 면적으로</i></label>'+inp("dona","정비기반시설 기부채납","%",{i:"도로·공원 등으로 빠지는 비율 → 남는 땅이 건축 대지"})+
   sel("zu","용도지역",Object.keys(ZU),{i:"국토계획법 시행령 제84·85조 상한 참고"})+inp("far","계획 용적률","%",{ph:String((ZU[s.zu]||[0,0])[1]),i:"조례·정비계획 기준용적률·허용용적률 (비우면 법정 상한)"})+
   '<label>법적상한용적률<select onchange="BZ.u(&#39;farUp&#39;,+this.value,0)"><option value="0"'+(!+s.farUp?' selected':'')+'>적용 안 함</option><option value="1"'+(+s.farUp?' selected':'')+'>적용 (도시정비법 제54조)</option></select><i>정비계획 용적률을 넘겨 법적상한까지</i></label>'+
   inp("farL","법적상한 용적률","%")+inp("nat","초과분 중 국민주택 공급","%",{i:"초과 용적률 연면적 중 인수자에게 공급하는 비율 (조례)"})+'</div></div><div id="bzOut">'+out1(s,o)+'</div>'}
 function out1(s,o){var w=[];if(!o.siteA)w.push("구역을 그리거나 면적을 넣어 주세요.");if(+s.far>o.farL)w.push("계획 용적률이 "+s.zu+" 법정 상한("+o.farL+"%)보다 높습니다.");
  return(w.length?'<div class="bzWarn">'+w.join("<br>")+'</div>':'')+'<div class="bzC"><h3>대지 요약</h3><table class="bzT"><tr><th>구분</th><th>면적(㎡)</th><th>평</th><th>비고</th></tr>'+
-  '<tr><td>구역 면적</td><td class="r">'+n0(o.siteA)+'</td><td class="r">'+n1(o.siteA/PY)+'</td><td>'+(s.zone&&s.zone.length>2?'지도에 그린 경계 ('+s.zone.length+'개 점)':'직접 입력')+'</td></tr>'+
+  '<tr><td>구역 면적</td><td class="r">'+n0(o.siteA)+'</td><td class="r">'+n1(o.siteA/PY)+'</td><td>'+(o.aFix?'입력 면적 (대장·측량)'+(o.mapA?' · 지도 경계 '+n0(o.mapA)+'㎡':''):s.zone&&s.zone.length>2?'지도에 그린 경계 ('+s.zone.length+'개 점)':'직접 입력')+'</td></tr>'+
   '<tr><td>기부채납 (정비기반시설)</td><td class="r">'+n0(o.siteA-o.net)+'</td><td class="r">'+n1((o.siteA-o.net)/PY)+'</td><td>'+pct(s.dona)+'</td></tr>'+
   '<tr class="s"><td>건축 대지</td><td class="r">'+n0(o.net)+'</td><td class="r">'+n1(o.net/PY)+'</td><td>건폐율·용적률 계산 기준</td></tr>'+
   '<tr><td>적용 용적률</td><td class="r" colspan="2">'+pct(o.farE)+'</td><td>'+(s.farUp&&+s.farL>o.farP?'법적상한 적용 (정비계획 '+pct(o.farP)+')':'법정 상한 '+o.farL+'% · 건폐율 상한 '+o.bcrL+'%')+'</td></tr></table></div>'}
@@ -254,10 +269,40 @@ function massSvg(o){if(!o.dong)return"";var W=640,H=200,n=Math.min(o.dong,14),bw
  for(var i=0;i<n;i++){var h=o.fl*fh;g+='<rect x="'+x+'" y="'+(H-20-h)+'" width="'+bw+'" height="'+h+'" fill="#3d6f8e" opacity=".85"/>';for(var f=1;f<o.fl;f+=5)g+='<line x1="'+x+'" x2="'+(x+bw)+'" y1="'+(H-20-f*fh)+'" y2="'+(H-20-f*fh)+'" stroke="#fff" stroke-opacity=".35"/>';x+=bw+8}
  return'<svg class="bzSvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="동별 높이 단면"><line x1="10" x2="'+(W-10)+'" y1="'+(H-20)+'" y2="'+(H-20)+'" stroke="#888"/>'+g+'<rect x="20" y="'+(H-20-2*fh)+'" width="'+(x-28)+'" height="'+(2*fh)+'" fill="#b08a3e" opacity=".5"/><text x="20" y="14" font-size="12" fill="#555">'+o.dong+'개 동 × 평균 '+o.fl+'층 (높이 약 '+n0(o.H)+'m)'+(o.dong>n?' · 앞 '+n+'개만 표시':'')+' · 노란 띠 = 저층 근생</text></svg>'}
 
+// ── 종전(기존 단지) 현황 · 조합원 추정 분담금 · 배치 구상도 (2026-11-30) ──
+function txt(k,lab,ph){return'<label>'+lab+'<input value="'+E(S()[k]||"")+'" placeholder="'+E(ph||"")+'" onchange="BZ.u(&#39;'+k+'&#39;,this.value,0)"></label>'}
+function oldBox(s,o){var R=s.old||[];
+ return'<div class="bzC"><h3>기존 단지(종전) 현황 <small>단지·평형별 세대와 종전평가(추정)를 넣으면 조합원 수·종전자산·현금청산이 자동 계산됩니다</small></h3><div style="overflow-x:auto"><table class="bzT"><tr><th>구분 (단지·평형)</th><th>전용㎡</th><th>공급㎡</th><th>세대</th><th>종전평가 추정<br><small>만원/세대</small></th><th>합계 (억)</th><th></th></tr>'+
+  R.map(function(r,i){return'<tr><td><input value="'+E(r.t)+'" data-i="'+i+'" onchange="BZ.ou(+this.dataset.i,&#39;t&#39;,this.value)" style="min-width:150px"></td>'+["ex","sup","n"].map(function(k){return'<td class="n"><input inputmode="decimal" value="'+E(r[k]||"")+'" data-i="'+i+'" onchange="BZ.ou(+this.dataset.i,&#39;'+k+'&#39;,this.value)"></td>'}).join("")+
+   '<td class="n"><input inputmode="decimal" value="'+(r.v?E(r.v/1e4):"")+'" data-i="'+i+'" onchange="BZ.ou(+this.dataset.i,&#39;v&#39;,this.value)"></td><td class="r">'+eok((+r.n||0)*(+r.v||0))+'</td><td><button class="x" data-i="'+i+'" onclick="BZ.odel(+this.dataset.i)">✕</button></td></tr>'}).join("")+
+  (R.length?'<tr class="s"><td>합계</td><td></td><td></td><td class="r">'+n0(o.oldN)+'</td><td></td><td class="r">'+eok(o.oldV)+'</td><td></td></tr>':'')+'</table></div>'+
+  '<div class="bzMb"><button class="btn" onclick="BZ.oadd()">＋ 종전 평형 추가</button></div><div class="bzG">'+inp("cashOut","현금청산 (분양 미신청)","% (세대)",{i:"분양신청을 안 해 돈으로 받는 비율 (가정)"})+inp("oldFar","기존 용적률","%")+inp("oldG","기존 건물 연면적","㎡",{i:"철거비 계산"})+'</div>'+
+  (o.oldAuto?'<p class="bzNote">분양신청 조합원 '+n0(o.memIn)+'명 · 종전자산(분양신청자) '+eok(o.oldTotE)+'억 · 현금청산 '+n0(o.oldN-o.memIn)+'세대 약 '+eok(o.cashC)+'억 → 지출 「손실보상·현금청산」에 자동으로 들어갑니다 (그 칸에 직접 금액을 넣으면 직접 넣은 값을 씀). 종전평가는 감정평가 전 추정값입니다.</p>':'')+
+  (o.memShort?'<div class="bzWarn">새로 짓는 분양 세대가 조합원보다 '+n0(o.memShort)+'세대 모자랍니다. 용적률·평형 구성을 다시 보세요.</div>':'')+'</div>'}
+BZ.ou=function(i,k,v){var r=(S().old||[])[i];if(!r)return;if(k==="t")r.t=v;else{var x=parseFloat(String(v).replace(/,/g,""))||0;r[k]=k==="v"?x*1e4:x}sv();render()};
+BZ.oadd=function(){var s=S();s.old=s.old||[];s.old.push({t:"종전 평형",ex:84,sup:105,n:0,v:0});sv();render()};
+BZ.odel=function(i){var s=S();(s.old||[]).splice(i,1);sv();render()};
+function dues(s,o){if(s.mode!=="uni"||!o.oldAuto)return null;var NT=o.T.filter(function(x){return x.m>0});if(!NT.length)NT=o.T.filter(function(x){return x.n>0});
+ return{NT:NT,rows:o.old.map(function(r){var rv=(+r.v||0)*o.ratio/100;return{r:r,rv:rv,d:NT.map(function(x){var p=x.sup/PY*(+s.pM||0);return p-rv})}})}}
+function duesT(s,o){var D=dues(s,o);if(!D)return"";var f=function(v){return v<0?'<span style="color:#2f6b45">환급 '+n1(-v/1e8)+'억</span>':n1(v/1e8)+'억'};
+ return'<table class="bzT"><tr><th rowspan="2">종전 (단지·평형)</th><th rowspan="2">종전평가<br>추정</th><th rowspan="2">권리가액<br><small>× 비례율 '+pct(o.ratio)+'</small></th><th colspan="'+D.NT.length+'">새 아파트 받을 때 추정 분담금 (조합원 분양가 − 권리가액)</th></tr><tr>'+
+  D.NT.map(function(x){return'<th>'+E(x.t)+'<br><small>공급 '+n1(x.sup/PY)+'평 · '+n1(x.sup/PY*(+s.pM||0)/1e8)+'억</small></th>'}).join("")+'</tr>'+
+  D.rows.map(function(q){return'<tr><td>'+E(q.r.t)+'</td><td class="r">'+n1((+q.r.v||0)/1e8)+'억</td><td class="r">'+n1(q.rv/1e8)+'억</td>'+q.d.map(function(v){return'<td class="r">'+f(v)+'</td>'}).join("")+'</tr>'}).join("")+'</table>'}
+function duesBox(s,o){if(s.mode!=="uni")return"";if(!o.oldAuto)return'<div class="bzC"><h3>조합원 추정 분담금</h3><p class="bzNote">위 「기존 단지(종전) 현황」에 평형별 세대·종전평가를 넣으면 평형별 분담금 표가 나옵니다.</p></div>';
+ return'<div class="bzC"><h3>조합원 추정 분담금 <small>세대당 · 억원</small></h3><div style="overflow-x:auto">'+duesT(s,o)+'</div><p class="bzNote">권리가액 = 종전평가 × 비례율, 분담금 = 새 아파트 조합원 분양가(공급 평당 '+n0((+s.pM||0)/1e4)+'만원) − 권리가액. 이주비 이자·중도금 이자 등 개인 부담은 빠져 있습니다. 실제 금액은 감정평가와 관리처분계획으로 정해집니다.</p></div>'}
+function planSvg(s,o,W,H){if(!s.zone||s.zone.length<3)return"";W=W||640;H=H||440;var c=cen(s.zone),Z=toXY(s.zone,c),lo=layout(s,o),R=lo?lo.rects.map(function(r){return toXY(r,c)}):[];
+ var xs=Z.map(function(p){return p[0]}),ys=Z.map(function(p){return p[1]}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),pd=34,sc=Math.min((W-2*pd)/((x1-x0)||1),(H-2*pd-16)/((y1-y0)||1));
+ var ox=Math.max(0,(W-2*pd-(x1-x0)*sc)/2),X=function(p){return(pd+ox+(p[0]-x0)*sc).toFixed(1)},Y=function(p){return(pd+(y1-p[1])*sc).toFixed(1)},pts=function(P){return P.map(function(p){return X(p)+","+Y(p)}).join(" ")};
+ var L=[20,50,100,200,500].filter(function(v){return v*sc<=W*0.28}).pop()||20,g='<polygon points="'+pts(Z)+'" fill="#f3ece2" stroke="#a5462a" stroke-width="2" stroke-dasharray="7 4"/>';
+ R.forEach(function(P,i){var cx=P.reduce(function(a,p){return a+p[0]},0)/4,cy=P.reduce(function(a,p){return a+p[1]},0)/4;g+='<polygon points="'+pts(P)+'" fill="#3d6f8e" fill-opacity=".8" stroke="#24506b"/><text x="'+X([cx,cy])+'" y="'+(+Y([cx,cy])+4)+'" font-size="'+Math.max(8,Math.min(12,sc*9))+'" text-anchor="middle" fill="#fff" font-weight="700">'+(i+1)+'</text>'});
+ var nx=W-30;g+='<g transform="translate('+nx+',30)"><polygon points="0,-16 7,6 0,1 -7,6" fill="#24506b"/><text y="20" font-size="11" text-anchor="middle" fill="#24506b">북</text></g>';
+ g+='<g transform="translate('+pd+','+(H-14)+')"><rect width="'+(L*sc).toFixed(1)+'" height="5" fill="#333"/><text x="'+(L*sc+6).toFixed(1)+'" y="6" font-size="11" fill="#333">'+L+'m</text></g>';
+ return'<svg class="bzSvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="배치 구상도"><rect width="'+W+'" height="'+H+'" fill="#fff"/>'+g+'<text x="'+pd+'" y="18" font-size="12" fill="#555">구역 '+n0(o.siteA)+'㎡ · '+(lo?lo.rects.length:0)+'개 동 표시'+(lo&&lo.fit<lo.need?' (필요 '+lo.need+'개 중 들어간 것만)':'')+' · 동 번호 = 배치 순서</text></svg>'}
+
 // ③ 사업수지
 function tab3(s,o){var u=s.mode==="uni";
- return'<div class="bzC"><h3>수입 기준</h3><div class="bzG">'+inp("pA","일반분양가 (공통)","만원/평",{f:1e4,i:"공급면적 평당"})+inp("pC","근생 분양가","만원/평",{f:1e4})+inp("pR","임대·인수 가격","만원/평",{f:1e4,i:"표준건축비 기준 인수가격 (고시 확인)"})+
-  (u?inp("memN","조합원 수","명",{i:"분양 신청 조합원"})+inp("pM","조합원 분양가","만원/평",{f:1e4})+inp("oldTot","종전자산 총액","억원",{f:1e8,i:"감정평가 합계 → 비례율 계산"})+inp("oldG","기존 건물 연면적","㎡",{i:"철거비 계산"})+inp("mvTot","이주비 총액","억원",{f:1e8})+inp("mvR","이주비 금리","%")+inp("mvY","이주 기간","년"):'')+'</div></div>'+
+ return(u?oldBox(s,o):'')+'<div class="bzC"><h3>수입 기준</h3><div class="bzG">'+inp("pA","일반분양가 (공통)","만원/평",{f:1e4,i:"공급면적 평당"})+inp("pC","근생 분양가","만원/평",{f:1e4})+inp("pR","임대·인수 가격","만원/평",{f:1e4,i:"표준건축비 기준 인수가격 (고시 확인)"})+
+  (u?(o.oldAuto?'<label>조합원 수 (자동)<input disabled value="'+n0(o.memIn)+'명"><i>위 종전 현황 − 현금청산</i></label>':inp("memN","조합원 수","명",{i:"분양 신청 조합원 (위 종전 현황을 넣으면 자동)"}))+inp("pM","조합원 분양가","만원/평",{f:1e4})+(o.oldAuto?'<label>종전자산 총액 (자동)<input disabled value="'+eok(o.oldTotE)+'억원"><i>분양신청자 종전평가 합계</i></label>':inp("oldTot","종전자산 총액","억원",{f:1e8,i:"감정평가 합계 → 비례율 계산"}))+inp("mvTot","이주비 총액","억원",{f:1e8})+inp("mvR","이주비 금리","%")+inp("mvY","이주 기간","년"):'')+'</div></div>'+
   '<div class="bzC"><h3>금융 · 기간</h3><div class="bzG">'+inp("pfS",u?"대출 = 공사비 ×":"PF = 토지비 + 공사비 ×","%")+inp("pfR","금리","%/년")+inp("pfFee","취급 수수료","%")+inp("pfY","대출 기간","년")+inp("pfAvg","평균 잔액","%",{i:"기간 중 평균 대출 잔액 비율"})+inp("mon","전체 사업 기간","월")+inp("pre","착공 전 기간","월",{i:"인허가·분양 준비"})+inp("con","공사 기간","월")+'</div></div>'+
   '<div class="bzC"><h3>지출 항목 <small>단가는 만원, 금액은 만원, 비율은 %</small></h3><div style="overflow-x:auto"><table class="bzT"><tr><th>묶음</th><th>항목</th><th>방식</th><th>값</th><th>기준</th><th>금액 (백만원)</th><th>비고</th><th></th></tr>'+
   s.it.map(function(c,i){var r=o.rows.filter(function(x){return x.c===c})[0],sp=c.ty==="pf"||c.ty==="mv"||c.ty==="rs";
@@ -275,22 +320,22 @@ function out3(s,o){var u=s.mode==="uni",G={};o.rows.forEach(function(r){(G[r.c.g
  var gs=Object.keys(G);gs.forEach(function(g,i){var v=G[g].reduce(function(a,r){return a+r.v},0);t+='<tr>'+(i===0?'<td rowspan="'+(gs.length+1)+'"><b>지출</b></td>':'')+'<td>'+E(g)+'</td><td class="r">'+n0(v/1e6)+'</td><td class="r">'+pct(o.cost?v/o.cost*100:0)+'</td><td class="r">'+n0(o.gfaPy?v/o.gfaPy/1e4:0)+'</td></tr>'});
  t+='<tr class="s"><td>지출 합계</td><td class="r">'+n0(o.cost/1e6)+'</td><td class="r">100%</td><td class="r">'+n0(o.gfaPy?o.cost/o.gfaPy/1e4:0)+'</td></tr>';
  t+='<tr class="t"><td colspan="2">'+(u?'순수익 (수입 − 지출)':'사업 이익')+'</td><td class="r">'+n0(o.profit/1e6)+'</td><td class="r">'+pct(o.margin)+'</td><td class="r">'+n0(o.gfaPy?o.profit/o.gfaPy/1e4:0)+'</td></tr></table>';
- var m='<div class="bzC"><h3>지표</h3><table class="bzT">'+(u?'<tr><td>추정 비례율</td><td class="r"><b>'+(+s.oldTot?pct(o.ratio):'종전자산을 넣어 주세요')+'</b></td><td>(총수입 − 총지출) ÷ 종전자산 총액 × 100</td></tr>':'')+
-  '<tr><td>매출 대비 이익률</td><td class="r">'+pct(o.margin)+'</td><td>시행 사업은 보통 10% 안팎을 목표로 봄</td></tr>'+
+ var m='<div class="bzC"><h3>지표</h3><table class="bzT">'+(u?'<tr><td>추정 비례율</td><td class="r"><b>'+(OT(s)?pct(o.ratio):'종전자산을 넣어 주세요')+'</b></td><td>(총수입 − 총지출) ÷ 종전자산 총액 × 100</td></tr>':'')+
+  (u&&OT(s)?(function(){var p=pm100(s);return'<tr><td>비례율 100% 조합원 분양가</td><td class="r"><b>'+(p?n0(p/1e4)+'만원/평':'—')+'</b></td><td>'+(p?'일반분양가의 '+pct(p/(+s.pA||1)*100)+' · <button class="btn" style="font-size:13px;padding:3px 8px" onclick="BZ.fit100()">이 값으로 맞추기</button>':'')+'</td></tr>'})():'')+'<tr><td>매출 대비 이익률</td><td class="r">'+pct(o.margin)+'</td><td>시행 사업은 보통 10% 안팎을 목표로 봄</td></tr>'+
   '<tr><td>손익분기 분양가 수준</td><td class="r">'+(f==null?'—':pct(f*100))+'</td><td>지금 분양가의 이 수준이면 이익 0 '+(f!=null?'(공통 일반분양가 약 '+n0((+s.pA||0)*f/1e4)+'만원/평)':'')+'</td></tr>'+
   '<tr><td>토지비 / 수입</td><td class="r">'+pct(o.sales?o.landC/o.sales*100:0)+'</td><td></td></tr><tr><td>공사비 / 수입</td><td class="r">'+pct(o.sales?o.consC/o.sales*100:0)+'</td><td>연면적 평당 '+n0(o.gfaPy?o.consC/o.gfaPy/1e4:0)+'만원</td></tr>'+
   '<tr><td>'+(u?'대출':'PF')+' 규모</td><td class="r">'+eok(o.pfAmt)+'억</td><td></td></tr></table></div>';
- return'<div class="bz2"><div class="bzC"><h3>사업수지표</h3>'+t+'</div><div>'+m+'<div class="bzC"><h3>지출 구성</h3>'+bars(o)+'</div></div></div>'+(u?'<div class="bzC"><button class="btn p" onclick="BZ.toRt()">🧮 이 결과를 「비례율 계산」으로 보내기</button> <span class="bzNote">조합원·일반분양 세대·면적·분양가·공사비·종전자산을 비례율 계산표의 새 안으로 넣습니다.</span></div>':'')}
+ return'<div class="bz2"><div class="bzC"><h3>사업수지표</h3>'+t+'</div><div>'+m+'<div class="bzC"><h3>지출 구성</h3>'+bars(o)+'</div></div></div>'+(u?duesBox(s,o)+'<div class="bzC"><button class="btn p" onclick="BZ.toRt()">🧮 이 결과를 「비례율 계산」으로 보내기</button> <span class="bzNote">조합원·일반분양 세대·면적·분양가·공사비·종전자산을 비례율 계산표의 새 안으로 넣습니다.</span></div>':'')}
 function bars(o){var G=o.grp,ks=Object.keys(G).sort(function(a,b){return G[b]-G[a]}),mx=Math.max.apply(null,ks.map(function(k){return G[k]}).concat([1])),C=["#24506b","#3d6f8e","#6b93ad","#b08a3e","#a5462a","#2f6b45","#7a5c8e","#8a8f96","#4f7f6a"];
  return'<svg class="bzSvg" viewBox="0 0 420 '+(ks.length*26+10)+'" role="img" aria-label="지출 묶음별 금액">'+ks.map(function(k,i){var w=Math.max(2,G[k]/mx*250);return'<text x="0" y="'+(i*26+20)+'" font-size="12" fill="#333">'+E(k)+'</text><rect x="110" y="'+(i*26+8)+'" width="'+w+'" height="16" fill="'+C[i%C.length]+'"/><text x="'+(116+w)+'" y="'+(i*26+20)+'" font-size="12" fill="#333">'+eok(G[k])+'억</text>'}).join("")+'</svg>'}
 
 // ④ 민감도·자금 흐름
 function tab4(s,o){return'<div id="bzOut">'+out4(s,o)+'</div>'}
 function out4(s,o){var u=s.mode==="uni",F=[-10,-5,0,5,10];
- var t='<table class="bzT bzSen"><tr><th>공사비 ＼ 분양가</th>'+F.map(function(f){return'<th>'+(f>0?"+":"")+f+'%</th>'}).join("")+'</tr>'+F.map(function(fc){return'<tr><th>'+(fc>0?"+":"")+fc+'%</th>'+F.map(function(fp){var r=tweak(s,1+fp/100,1+fc/100),v=u&&+s.oldTot?r.ratio:r.profit/1e8,good=u&&+s.oldTot?v>=100:v>=0;
-  return'<td class="'+(fp===0&&fc===0?'base':'')+'" style="background:'+(good?'rgba(47,107,69,'+Math.min(.45,.08+Math.abs(u&&+s.oldTot?v-100:r.margin)/40)+')':'rgba(181,84,42,'+Math.min(.45,.1+Math.abs(u&&+s.oldTot?v-100:r.margin)/40)+')')+'">'+(u&&+s.oldTot?pct(v):n1(v)+'억')+'</td>'}).join("")+'</tr>'}).join("")+'</table>';
+ var t='<table class="bzT bzSen"><tr><th>공사비 ＼ 분양가</th>'+F.map(function(f){return'<th>'+(f>0?"+":"")+f+'%</th>'}).join("")+'</tr>'+F.map(function(fc){return'<tr><th>'+(fc>0?"+":"")+fc+'%</th>'+F.map(function(fp){var r=tweak(s,1+fp/100,1+fc/100),v=u&&OT(s)?r.ratio:r.profit/1e8,good=u&&OT(s)?v>=100:v>=0;
+  return'<td class="'+(fp===0&&fc===0?'base':'')+'" style="background:'+(good?'rgba(47,107,69,'+Math.min(.45,.08+Math.abs(u&&OT(s)?v-100:r.margin)/40)+')':'rgba(181,84,42,'+Math.min(.45,.1+Math.abs(u&&OT(s)?v-100:r.margin)/40)+')')+'">'+(u&&OT(s)?pct(v):n1(v)+'억')+'</td>'}).join("")+'</tr>'}).join("")+'</table>';
  var cf=cash(s,o);
- return'<div class="bzC"><h3>민감도 <small>'+(u&&+s.oldTot?'비례율':'사업 이익')+' — 일반분양가·공사비가 바뀌면</small></h3>'+t+'<p class="bzNote">초록은 '+(u&&+s.oldTot?'비례율 100% 이상':'이익')+', 붉은색은 '+(u&&+s.oldTot?'100% 미만':'손실')+'. 판매비·부담금처럼 분양가에 비례하는 항목도 같이 바뀌어 계산됩니다.</p></div>'+
+ return'<div class="bzC"><h3>민감도 <small>'+(u&&OT(s)?'비례율':'사업 이익')+' — 일반분양가·공사비가 바뀌면</small></h3>'+t+'<p class="bzNote">초록은 '+(u&&OT(s)?'비례율 100% 이상':'이익')+', 붉은색은 '+(u&&OT(s)?'100% 미만':'손실')+'. 판매비·부담금처럼 분양가에 비례하는 항목도 같이 바뀌어 계산됩니다.</p></div>'+
   '<div class="bzC"><h3>월별 자금 흐름 <small>누적 (억원) — 계약금 10%·중도금 60%·잔금 30% 가정</small></h3>'+cf.svg+'<table class="bzT" style="margin-top:8px"><tr><td>최대 자금 부족 (누적 최저점)</td><td class="r"><b>'+eok(-cf.min)+'억</b></td><td>'+cf.minM+'개월째 · 자기자본 + 대출로 메워야 하는 돈</td></tr><tr><td>사업 끝 누적</td><td class="r">'+eok(cf.end)+'억</td><td>= 사업 이익 (반올림 차이)</td></tr></table>'+
   '<p class="bzNote">착공 전 '+(+s.pre||0)+'개월 → 분양·착공 → 공사 '+(+s.con||0)+'개월 → 입주(잔금). 토지비는 착공 전에(30%·70%), 공사비는 공정률(초반 2%·중반 3.5%·후반 4%/월)대로, 계약금은 분양률(첫 달 50%→6개월 완판), 중도금은 4번(15%씩), 판매비는 분양 전후, 금융비는 대출 기간에 나눠 냅니다.</p></div>'}
 function cash(s,o){var pre=Math.max(1,+s.pre||3),con=Math.max(6,+s.con||30),M=pre+con+1,inc=new Array(M).fill(0),out=new Array(M).fill(0);
@@ -311,17 +356,19 @@ function cash(s,o){var pre=Math.max(1,+s.pre||3),con=Math.max(6,+s.con||30),M=pr
   '<text x="4" y="'+(Y(mx)+4)+'" font-size="11" fill="#666">'+eok(mx)+'</text><text x="4" y="'+(Y(lo)+4)+'" font-size="11" fill="#666">'+eok(lo)+'</text><text x="40" y="'+(H-4)+'" font-size="11" fill="#666">0개월</text><text x="'+(W-60)+'" y="'+(H-4)+'" font-size="11" fill="#666">'+M+'개월</text></svg>';
  return{svg:svg,min:mn,minM:mm,end:c}}
 
-function senT(s){var u=s.mode==="uni"&&+s.oldTot,F=[-10,-5,0,5,10];return'<table><tr><th>공사비＼분양가</th>'+F.map(function(f){return'<th>'+(f>0?"+":"")+f+'%</th>'}).join("")+'</tr>'+F.map(function(fc){return'<tr><th>'+(fc>0?"+":"")+fc+'%</th>'+F.map(function(fp){var r=tweak(s,1+fp/100,1+fc/100);return'<td class="r"'+(fp===0&&fc===0?' style="font-weight:700;background:#e8eef2"':'')+'>'+(u?pct(r.ratio):eok(r.profit)+'억')+'</td>'}).join("")+'</tr>'}).join("")+'</table>'}
+function senT(s){var u=s.mode==="uni"&&OT(s),F=[-10,-5,0,5,10];return'<table><tr><th>공사비＼분양가</th>'+F.map(function(f){return'<th>'+(f>0?"+":"")+f+'%</th>'}).join("")+'</tr>'+F.map(function(fc){return'<tr><th>'+(fc>0?"+":"")+fc+'%</th>'+F.map(function(fp){var r=tweak(s,1+fp/100,1+fc/100);return'<td class="r"'+(fp===0&&fc===0?' style="font-weight:700;background:#e8eef2"':'')+'>'+(u?pct(r.ratio):eok(r.profit)+'억')+'</td>'}).join("")+'</tr>'}).join("")+'</table>'}
 // ⑤ 안 비교·보고서
 function tab5(s,o){var b=box(),R=b.L.map(function(x){return[x,calc(x)]}),u=R.some(function(x){return x[0].mode==="uni"});
  var rows=[["사업 방식",function(x){return x[0].mode==="uni"?"조합 정비사업":"시행 분양"}],["구역 면적(㎡)",function(x){return n0(x[1].siteA)}],["용도지역",function(x){return x[0].zu}],["적용 용적률",function(x){return pct(x[1].farE)}],["세대수",function(x){return n0(x[1].units)}],["동 · 층",function(x){return x[1].dong+"동 · "+x[1].fl+"층"}],
-  ["전체 연면적(평)",function(x){return n0(x[1].gfaPy)}],["주차(대)",function(x){return n0(x[1].pkPlan)}],["총 수입(억)",function(x){return eok(x[1].sales)}],["총 지출(억)",function(x){return eok(x[1].cost)}],["이익(억)",function(x){return eok(x[1].profit)}],["이익률",function(x){return pct(x[1].margin)}]].concat(u?[["비례율",function(x){return x[0].mode==="uni"&&+x[0].oldTot?pct(x[1].ratio):"—"}]]:[]);
+  ["전체 연면적(평)",function(x){return n0(x[1].gfaPy)}],["주차(대)",function(x){return n0(x[1].pkPlan)}],["총 수입(억)",function(x){return eok(x[1].sales)}],["총 지출(억)",function(x){return eok(x[1].cost)}],["이익(억)",function(x){return eok(x[1].profit)}],["이익률",function(x){return pct(x[1].margin)}],["조합원 분양가(만원/평)",function(x){return x[0].mode==="uni"?n0((+x[0].pM||0)/1e4):"—"}],["평균 분담금(억/세대)",function(x){return avgDue(x[0],x[1])}]].concat(u?[["비례율",function(x){return x[0].mode==="uni"&&OT(x[0])?pct(x[1].ratio):"—"}]]:[]);
  return'<div class="bzC"><h3>안 비교</h3><div style="overflow-x:auto"><table class="bzT"><tr><th>항목</th>'+R.map(function(x,i){return'<th'+(i===b.i?' style="background:#24506b;color:#fff"':'')+'>'+E(x[0].nm)+'</th>'}).join("")+'</tr>'+rows.map(function(r){return'<tr><td>'+r[0]+'</td>'+R.map(function(x){return'<td class="r">'+r[1](x)+'</td>'}).join("")+'</tr>'}).join("")+'</table></div>'+
   '<p class="bzNote">안을 늘리려면 위쪽 「＋ 안 복사」로 지금 안을 복사한 뒤 값을 바꾸세요.</p></div>'+
+  '<div class="bzC"><h3>종합 검토 의견 <small>검토서 「종합 검토 의견」에 들어갑니다 · 한 줄에 하나 · 모든 안 공통</small></h3><div class="bzG"><label style="grid-column:1/-1"><textarea style="min-height:160px" onchange="BZ.opin(this.value)">'+E(box().opin||"")+'</textarea></label></div></div>'+
   '<div class="bzC"><h3>보고서 · 내보내기</h3><div class="bzMb"><button class="btn p" onclick="BZ.rep()">📄 사업성 검토서 (인쇄·PDF)</button><button class="btn" onclick="BZ.csv()">📊 수지표 엑셀(CSV)</button><button class="btn" onclick="BZ.json()">💾 파일로 저장</button><label class="btn">📂 파일 불러오기<input type="file" accept=".json" hidden onchange="BZ.load(this)"></label>'+(s.mode==="uni"?'<button class="btn" onclick="BZ.toRt()">🧮 비례율 계산으로 보내기</button>':'')+'</div>'+
   '<p class="bzNote">검토서는 지금 안(「'+E(s.nm)+'」)으로 만듭니다. 모든 값은 가설계 단계 추정이며 실제는 측량·정비계획·건축심의·감정평가·시공사 견적으로 확정됩니다.</p></div>'}
 
 // ── 내보내기 ──
+BZ.opin=function(v){box().opin=v;sv()};
 BZ.csv=function(){var s=S(),o=calc(s),q=function(v){v=String(v==null?"":v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},r=[["구분","항목","금액(원)","비고"]];
  r.push(["수입","아파트 일반분양",Math.round(o.genS),""]);if(s.mode==="uni")r.push(["수입","조합원 분양",Math.round(o.memS),""]);r.push(["수입","임대·인수",Math.round(o.takeS),""],["수입","근생 분양",Math.round(o.comS),""],["수입","수입 합계",Math.round(o.sales),""]);
  o.rows.forEach(function(x){r.push(["지출 · "+x.c.g,x.c.n,x.v,x.c.note||""])});r.push(["지출","지출 합계",o.cost,""],["결과","이익",Math.round(o.profit),pct(o.margin)]);if(s.mode==="uni")r.push(["결과","비례율","",pct(o.ratio)]);
@@ -334,21 +381,40 @@ BZ.toRt=async function(){var s=S(),o=calc(s);if(typeof rtBlank!=="function"||typ
  var A=rtAll(),k=key(),R=rtBlank();R.title=(k==="공통"?"OO구역":k)+" 정비사업 (가설계 "+s.nm+")";R.date=today();R.mp=+s.pM||0;R.gp=+s.pA||0;R.rp=+s.pR||0;
  R.apt=o.T.filter(function(x){return x.m+x.s>0}).map(function(x){return{t:x.t,a:Math.round(x.sup*100)/100,ga:Math.round(x.sup*100)/100,m:x.m,n:x.s}});
  R.rent=o.T.filter(function(x){return x.k>0}).map(function(x){return{t:x.t,a:Math.round(x.sup*100)/100,n:x.k}});R.com=o.comA?[{f:"근린생활시설",m2:Math.round(o.comA),p:+s.pC||0}]:[];
- R.gfa=Math.round(o.gfa);var cs=s.it.filter(function(c){return c.k==="cons"})[0];R.cp=cs?+cs.v:0;R.old={tot:+s.oldTot||0,ex:0};
+ R.gfa=Math.round(o.gfa);var cs=s.it.filter(function(c){return c.k==="cons"})[0];R.cp=cs?+cs.v:0;R.old={tot:Math.round(o.oldTotE)||0,ex:0};
  R.costs.forEach(function(c){if(c.k==="build")return;c.a=0;c.r=0});var other=o.cost-o.consC,etc=R.costs.filter(function(c){return c.k!=="build"&&c.k!=="res"})[0];if(etc){etc.a=other;etc.note="가설계·사업수지에서 넘어온 공사비 외 지출 합계"}
  A.sites[k]=A.sites[k]||{cur:null,saved:[],base:null};if(A.sites[k].cur){A.sites[k].saved=(A.sites[k].saved||[]).concat([{name:"보관 "+today(),at:new Date().toISOString(),d:A.sites[k].cur}])}A.sites[k].cur=R;A.site=k;
  if(typeof rtAllPut==="function")rtAllPut(A);else try{localStorage.setItem("pm_rt",JSON.stringify(A))}catch(e){}window.RT=null;toast("비례율 계산으로 보냈습니다");go("비례율")};
+function cmpRep(cur){var b=box();if(b.L.length<2)return"";var R=b.L.map(function(x){return[x,calc(x)]});
+ return'<table><tr><th>안</th><th>내용</th><th>용도지역</th><th>용적률</th><th>기부채납</th><th>세대수</th><th>기존 대비</th><th>일반분양</th><th>임대·인수</th><th>최고층</th><th>조합원 분양가<br>(만원/평)</th><th>비례율</th><th>비례율 100%<br>조합원 분양가</th><th>평균 분담금<br>(억/세대)</th></tr>'+R.map(function(q){var x=q[0],o=q[1],gen=o.T.reduce(function(a,t){return a+t.s},0);return'<tr'+(x===cur?' style="background:#eef3f6;font-weight:700"':'')+'><td>'+E(x.nm)+'</td><td style="font-size:9.5pt">'+E(x.memo||"")+'</td><td>'+E(x.zu)+'</td><td class="r">'+pct(o.farE)+'</td><td class="r">'+pct(x.dona)+'</td><td class="r">'+n0(o.units)+'</td><td class="r">'+(o.oldN?(o.units>=o.oldN?"+":"")+n0(o.units-o.oldN):"—")+'</td><td class="r">'+n0(gen)+'</td><td class="r">'+n0(o.takeN)+'</td><td class="r">'+o.fl+'층</td><td class="r">'+n0((+x.pM||0)/1e4)+'</td><td class="r">'+(x.mode==="uni"&&OT(x)?pct(o.ratio):"—")+'</td><td class="r">'+(function(){var p=pm100(x);return p?n0(p/1e4):"—"})()+'</td><td class="r">'+avgDue(x,o)+'</td></tr>'}).join("")+'</table><p class="n">평균 분담금 = 조합원 배정 세대의 분양가 합계 − 분양신청자 권리가액 합계를 조합원 수로 나눈 값 (세대당 평균, 억원). 음수는 평균 환급. 평균 분담금은 조합원 분양가를 얼마로 정하든 같고(사업비 − 일반분양 등 수입을 조합원이 나눠 냄), 조합원 분양가는 비례율 숫자만 바꿉니다.</p>'}
+function avgDue(x,o){if(x.mode!=="uni"||!o.memN||!o.oldTotE)return"—";return n1((o.memS-o.oldTotE*o.ratio/100)/o.memN/1e8)}
 BZ.rep=function(){var s=S(),o=calc(s),f=bep(s),cf=cash(s,o),k=key(),lo=layout(s,o),u=s.mode==="uni";var w=window.open("","_blank");if(!w)return toast("새 창이 막혔습니다");
- var T=function(rows){return'<table>'+rows.map(function(r,i){return'<tr>'+r.map(function(c,j){return(i===0?'<th>':'<td'+(j>0?' class="r"':'')+'>')+c+(i===0?'</th>':'</td>')}).join("")+'</tr>'}).join("")+'</table>'};
- var h='<!doctype html><html><head><meta charset="utf-8"><title>사업성 검토서 — '+E(k)+'</title><style>@page{size:A4;margin:16mm}body{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;font-size:10.5pt;color:#111;line-height:1.55}h1{font-size:19pt;text-align:center;margin:0 0 4px;letter-spacing:2px}.sub{text-align:center;color:#555;margin-bottom:14px}h2{font-size:12.5pt;border-bottom:2px solid #24506b;padding-bottom:3px;margin:16px 0 6px;color:#24506b}table{width:100%;border-collapse:collapse;margin:4px 0 8px}th,td{border:1px solid #999;padding:4px 6px}th{background:#e8eef2}td.r{text-align:right}.k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.k div{border:1px solid #24506b;padding:6px;text-align:center}.k b{display:block;font-size:13pt}.n{font-size:9pt;color:#555}svg{width:100%;height:auto}</style></head><body>'+
-  '<h1>사업성 검토서 (가설계)</h1><div class="sub">'+E(k)+' · '+E(s.nm)+' · '+(u?'조합 정비사업':'시행(분양) 사업')+' · '+today()+'</div>'+
-  '<div class="k"><div>세대수<b>'+n0(o.units)+'세대</b></div><div>전체 연면적<b>'+n0(o.gfaPy)+'평</b></div><div>총 수입<b>'+eok(o.sales)+'억</b></div><div>'+(u?'추정 비례율<b>'+(+s.oldTot?pct(o.ratio):'—')+'</b>':'사업 이익<b>'+eok(o.profit)+'억 ('+pct(o.margin)+')</b>')+'</div></div>'+
-  '<h2>Ⅰ. 대지 및 건축 기준</h2>'+T([["구분","값","구분","값"],["구역 면적",n0(o.siteA)+"㎡ ("+n1(o.siteA/PY)+"평)","용도지역",E(s.zu)],["기부채납",pct(s.dona),"건축 대지",n0(o.net)+"㎡"],["적용 용적률",pct(o.farE),"건폐율 (계획/상한)",pct(o.bcr)+" / "+o.bcrL+"%"]])+
-  '<h2>Ⅱ. 가설계 개요</h2>'+T([["항목","면적·수량","항목","면적·수량"],["지상 연면적(용적률)",n0(o.gfaF)+"㎡","지하 연면적",n0(o.subA)+"㎡"],["전체 연면적",n0(o.gfa)+"㎡ ("+n0(o.gfaPy)+"평)","근린생활시설",n0(o.comA)+"㎡"],["동·층",o.dong+"개 동 · 평균 "+o.fl+"층","주차",n0(o.pkPlan)+"대 (법정 "+n0(o.pkLegal)+")"],["조경",n0(o.lsc)+"㎡","배치",lo?lo.fit+"자리 중 "+lo.need+"동":"경계 없음"]])+
-  T([["평형","전용㎡","공급㎡","세대"].concat(u?["조합원"]:[]).concat(["일반분양","임대·인수"])].concat(o.T.map(function(x){return[E(x.t),n1(x.ex),n1(x.sup),n0(x.n)].concat(u?[n0(x.m)]:[]).concat([n0(x.s),n0(x.k)])})))+
-  '<h2>Ⅲ. 사업수지</h2>'+T([["구분","항목","금액(백만원)","비고"]].concat([["수입","아파트 일반분양",n0(o.genS/1e6),""]]).concat(u?[["수입","조합원 분양",n0(o.memS/1e6),""]]:[]).concat([["수입","임대·인수",n0(o.takeS/1e6),""],["수입","근생 분양",n0(o.comS/1e6),""],["<b>수입 합계</b>","",'<b>'+n0(o.sales/1e6)+'</b>',""]]).concat(o.rows.map(function(x){return["지출 · "+E(x.c.g),E(x.c.n),n0(x.v/1e6),E(x.c.note||"")]})).concat([["<b>지출 합계</b>","",'<b>'+n0(o.cost/1e6)+'</b>',""],["<b>"+(u?"순수익":"사업 이익")+"</b>","",'<b>'+n0(o.profit/1e6)+'</b>',pct(o.margin)+(u&&+s.oldTot?" · 비례율 "+pct(o.ratio):"")]]))+
-  '<h2>Ⅳ. 민감도·자금</h2>'+senT(s)+'<p>손익분기 분양가 수준: <b>'+(f==null?'—':pct(f*100))+'</b> · 최대 자금 부족: <b>'+eok(-cf.min)+'억</b> ('+cf.minM+'개월째)</p>'+cf.svg+
-  '<h2>Ⅴ. 전제·유의사항</h2><p class="n">1. 이 검토서는 가설계 단계의 추정치이며 실제 사업 결정의 근거로 그대로 쓸 수 없습니다. 2. 건폐율·용적률 상한은 국토계획법 시행령 제84·85조, 주차는 주택건설기준 등에 관한 규정 제27조·주차장법 시행령 별표1, 인동간격은 건축법 시행령 제86조, 국민주택 공급은 도시정비법 제54조, 학교용지부담금은 학교용지 확보 등에 관한 특례법 제5조의2를 참고했으며 실제 값은 조례·정비계획·심의로 정해집니다. 3. 분양가·공사비·금리 등은 입력한 가정값입니다.</p></body></html>';
- w.document.write(h);w.document.close();setTimeout(function(){try{w.print()}catch(e){}},400)};
+ var T=function(rows,cls){return'<table'+(cls?' class="'+cls+'"':'')+'>'+rows.map(function(r,i){return'<tr>'+r.map(function(c,j){return(i===0?'<th>':'<td'+(j>0&&/^[-−\d.,]+/.test(String(c).replace(/<[^>]+>/g,""))?' class="r"':'')+'>')+c+(i===0?'</th>':'</td>')}).join("")+'</tr>'}).join("")+'</table>'};
+ var ttl=s.title||((k==="공통"?"OO구역":k)+(u?" 주택정비사업":" 개발사업")),farN=s.farUp&&+s.farL>o.farP?"법적상한용적률 적용 (정비계획 "+pct(o.farP)+")":(+s.far?"계획 용적률 (법정 상한 "+o.farL+"%)":"법정 상한 적용");
+ var sec=0,H2=function(t,pb){sec++;return'<h2'+(pb?' class="pb"':'')+'>'+["Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ","Ⅵ","Ⅶ","Ⅷ","Ⅸ"][sec-1]+". "+t+'</h2>'};
+ var h='<!doctype html><html><head><meta charset="utf-8"><title>'+E(ttl)+' 가설계 및 사업성 검토</title><style>@page{size:A3 portrait;margin:16mm 15mm}body{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;font-size:11.5pt;color:#111;line-height:1.55;margin:0}'+
+  'h1{font-size:26pt;text-align:center;margin:6px 0 2px;letter-spacing:1px}.sub{text-align:center;color:#444;margin-bottom:12px;font-size:12.5pt}h2{font-size:15pt;border-bottom:2px solid #24506b;padding-bottom:3px;margin:14px 0 6px;color:#24506b}h2.pb{page-break-before:always}'+
+  'table{width:100%;border-collapse:collapse;margin:4px 0 8px;page-break-inside:avoid}th,td{border:1px solid #888;padding:4px 7px;font-size:10.5pt}th{background:#e8eef2;font-weight:600}td.r{text-align:right;white-space:nowrap}tr.s td{background:#f3f5f7;font-weight:700}'+
+  '.k{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0}.k div{border:1px solid #24506b;border-top:4px solid #24506b;padding:8px;text-align:center;font-size:10.5pt}.k b{display:block;font-size:17pt}.n{font-size:10pt;color:#444}table.kv td:first-child{width:24%;background:#f3f5f7;font-weight:600;white-space:nowrap}table.kv td{text-align:left!important}.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.g2>div{min-width:0}.fig{border:1px solid #bbb;padding:6px;margin:6px 0;page-break-inside:avoid}.fig b{font-size:11pt}svg{width:100%;height:auto}'+
+  '.st{border:1px solid #24506b;background:#f5f8fa;padding:8px 12px;font-size:10.5pt;margin:8px 0}.warn{color:#a5462a;font-weight:700}ol{margin:4px 0;padding-left:18px}ol li{font-size:10pt;margin:3px 0}ol.op li{font-size:11pt;margin:5px 0;line-height:1.6}</style></head><body>'+
+  '<h1>'+E(ttl)+'</h1><div class="sub">가설계 및 사업성 사전 검토 ('+E(s.nm)+') · '+today()+'</div>'+
+  '<div class="st">이 자료는 정비계획 입안 전 <b>사전 검토용 가설계</b>입니다. 측량·정비계획·건축(경관)심의·감정평가·시공자 견적에 따라 달라지며, 수치는 모두 추정입니다.</div>'+
+  '<div class="k"><div>계획 세대<b>'+n0(o.units)+'</b>'+(o.oldN?'기존 '+n0(o.oldN)+' → '+(o.units>=o.oldN?'+':'')+n0(o.units-o.oldN):'')+'</div><div>용적률<b>'+pct(o.farE)+'</b>'+(+s.oldFar?'기존 '+pct(s.oldFar):'')+'</div><div>동·최고층<b>'+o.dong+'동 · '+o.fl+'층</b></div><div>총 사업비<b>'+eok(o.cost)+'억</b></div><div>'+(u?'추정 비례율<b>'+(OT(s)?pct(o.ratio):'—')+'</b>':'사업 이익<b>'+eok(o.profit)+'억</b>')+'</div></div>'+
+  '<div class="g2"><div>'+H2("사업 개요")+T([["구분","내용"],["위치",E(s.addr||"—")],["사업 방식",u?"주택정비사업 (조합)":"시행 분양 사업"],["구역 면적",n0(o.siteA)+"㎡ ("+n1(o.siteA/PY)+"평)"],["용도지역",E(s.zu)],
+   ["기존 현황",o.oldN?n0(o.oldN)+"세대"+(+s.oldFar?" · 용적률 "+pct(s.oldFar):""):"—"],["계획",n0(o.units)+"세대 · "+o.dong+"개 동 · 최고 "+o.fl+"층"],["적용 용적률",pct(o.farE)+" — "+farN]],"kv")+
+  '</div><div>'+H2("토지이용계획")+T([["구분","면적(㎡)","비율","비고"],["구역 면적",n0(o.siteA),"100.0%",o.aFix?"건축물대장 등 입력 면적"+(o.mapA?" (지도 경계 "+n0(o.mapA)+"㎡는 위치 표시용)":""):s.zone&&s.zone.length>2?"지도 경계 기준 (측량 전)":"입력값"],["정비기반시설 (도로·공원 등)",n0(o.siteA-o.net),pct(s.dona),"기부채납 가정"],["건축 대지 (공동주택 용지)",n0(o.net),pct(100-(+s.dona||0)),"건폐율·용적률 산정 기준"]])+'</div></div>'+
+  H2("건축계획")+T([["항목","계획","기준·비고"],["건폐율",pct(o.bcr),"상한 "+o.bcrL+"% ("+E(s.zu)+", 국토계획법 시행령 제84조)"],["용적률",pct(o.farE),farN],["지상 연면적 (용적률 산정)",n0(o.gfaF)+"㎡","주거 "+n0(o.resA)+"㎡ · 근생 "+n0(o.comA)+"㎡"],["지하 연면적",n0(o.subA)+"㎡","주차 "+n0(o.pkPlan)+"대 × "+(+s.car||35)+"㎡ + 기계·전기실"],
+   ["전체 연면적",n0(o.gfa)+"㎡ ("+n0(o.gfaPy)+"평)","공사비 산정 기준"],["동수·층수",o.dong+"개 동 · 최고 "+o.fl+"층","높이 약 "+n0(o.H)+"m · 한 층 "+(+s.ho||4)+"세대"],["주차",n0(o.pkPlan)+"대 (세대당 "+n1(o.parkPerU)+"대)","법정 "+n0(o.pkLegal)+"대 (주택건설기준 등에 관한 규정 제27조)"],
+   ["부대복리시설",n0(o.welA)+"㎡",o.welL?"주민공동시설 법정 약 "+n0(o.welL)+"㎡ (세대×2.5㎡)":""],["조경",n0(o.lsc)+"㎡","대지의 "+pct(s.lsc)+" (조례 확인)"],["인동 간격",(+s.gap||0.5)+" × 높이","건축법 시행령 제86조 (조례 확인)"]])+
+  (s.zone&&s.zone.length>2?'<div class="fig"><b>[그림 1] 배치 구상도</b> <span class="n">— 구역 안 격자 배치(참고용). 실제 배치·향·동 형태는 건축계획에서 정함</span>'+planSvg(s,o,1000,620)+'</div>':'')+'<div class="fig"><b>[그림 2] 단면 구상</b>'+massSvg(o)+'</div>'+
+  H2("주택 공급계획",1)+T([["평형","전용㎡","공급㎡ (평)","세대","비율"].concat(u?["조합원"]:[]).concat(["일반분양","임대·인수"])].concat(o.T.map(function(x){return[E(x.t),n1(x.ex),n1(x.sup)+" ("+n1(x.sup/PY)+")",n0(x.n),pct(o.units?x.n/o.units*100:0)].concat(u?[n0(x.m)]:[]).concat([n0(x.s),n0(x.k)])})).concat([["<b>합계</b>","","","<b>"+n0(o.units)+"</b>","100%"].concat(u?["<b>"+n0(o.memN)+"</b>"]:[]).concat(["<b>"+n0(o.T.reduce(function(a,x){return a+x.s},0))+"</b>","<b>"+n0(o.takeN)+"</b>"])]))+
+  (o.natN?'<p class="n">임대·인수 중 '+o.natN+'세대는 법적상한용적률 초과분 국민주택 (도시정비법 제54조).</p>':'')+(o.memShort?'<p class="warn">분양 세대가 분양신청 조합원보다 '+n0(o.memShort)+'세대 모자람 — 평형 구성 조정 필요</p>':'')+
+  H2("사업수지")+T([["구분","항목","금액(백만원)","비고"]].concat([["수입","아파트 일반분양",n0(o.genS/1e6),""]]).concat(u?[["수입","조합원 분양",n0(o.memS/1e6),n0(o.memN)+"세대 × 평당 "+n0((+s.pM||0)/1e4)+"만원"]]:[]).concat([["수입","임대·인수",n0(o.takeS/1e6),""],["수입","근생 분양",n0(o.comS/1e6),""],["<b>수입 합계</b>","",'<b>'+n0(o.sales/1e6)+'</b>',""]]).concat(o.rows.map(function(x){return["지출 · "+E(x.c.g),E(x.c.n),n0(x.v/1e6),E(x.c.note||"")]})).concat([["<b>지출 합계</b>","",'<b>'+n0(o.cost/1e6)+'</b>',"연면적 평당 "+n0(o.gfaPy?o.cost/o.gfaPy/1e4:0)+"만원"],["<b>"+(u?"순수익":"사업 이익")+"</b>","",'<b>'+n0(o.profit/1e6)+'</b>',(u&&OT(s)?"비례율 "+pct(o.ratio):pct(o.margin))]]))+
+  (u&&o.oldAuto?H2("종전자산 및 조합원 추정 분담금",1)+T([["종전 (단지·평형)","전용㎡","세대","종전평가 추정 (만원/세대)","합계 (억)"]].concat(o.old.map(function(r){return[E(r.t),n1(r.ex),n0(r.n),n0((+r.v||0)/1e4),eok((+r.n||0)*(+r.v||0))]})).concat([["<b>합계</b>","","<b>"+n0(o.oldN)+"</b>","","<b>"+eok(o.oldV)+"</b>"]]))+
+   '<p class="n">현금청산 가정 '+pct(s.cashOut)+' → 분양신청 '+n0(o.memIn)+'명 · 종전자산(분양신청자) '+eok(o.oldTotE)+'억 · 현금청산 약 '+eok(o.cashC)+'억</p>'+duesT(s,o)+'<p class="n">권리가액 = 종전평가 × 비례율, 분담금 = 조합원 분양가 − 권리가액 (세대당, 이주비·중도금 이자 등 개인 부담 제외). 실제는 감정평가·관리처분계획으로 정함.</p>':'')+
+  (box().L.length>1?H2("안별 비교 — 세대수 증가 방안 검토",1)+cmpRep(s):"")+H2("민감도 및 자금 흐름")+'<p class="n">일반분양가·공사비가 바뀔 때 '+(u&&OT(s)?'비례율':'사업 이익')+'</p>'+senT(s)+'<p>손익분기 일반분양가 수준: <b>'+(f==null?'—':pct(f*100))+'</b>'+(f!=null?' (평당 약 '+n0((+s.pA||0)*f/1e4)+'만원)':'')+' · 최대 자금 부족: <b>'+eok(-cf.min)+'억</b> ('+cf.minM+'개월째)</p>'+cf.svg+
+  (box().opin?H2("종합 검토 의견")+'<ol class="op">'+String(box().opin).split(/\n+/).filter(Boolean).map(function(x){return'<li>'+E(x)+'</li>'}).join("")+'</ol>':'')+H2("전제 및 유의사항")+'<ol><li>건폐율·용적률 상한은 국토계획법 시행령 제84·85조 참고값이며 실제는 시 도시계획조례·정비계획으로 정해집니다.</li><li>주차는 주택건설기준 등에 관한 규정 제27조·주차장법 시행령 별표1, 인동 간격은 건축법 시행령 제86조, 국민주택 공급은 도시정비법 제54조, 학교용지부담금은 학교용지 확보 등에 관한 특례법 제5조의2를 참고했습니다.</li><li>분양가·공사비·금리·기간·종전평가는 가정값이며, 종전평가는 감정평가 전 추정입니다.</li><li>구역 경계는 위성 사진 위에 그린 것으로 지적 측량 면적과 다를 수 있습니다.</li>'+(s.src?String(s.src).split(/\n+/).filter(Boolean).map(function(x){return'<li>'+E(x)+'</li>'}).join(""):'')+'</ol>'+
+  '</body></html>';
+ w.document.write(h);w.document.close();setTimeout(function(){try{w.print()}catch(e){}},500)};
 BZ.calc=calc;BZ.blank=blank;BZ.layout=layout;BZ.cash=cash;BZ.bep=bep;
 })();
