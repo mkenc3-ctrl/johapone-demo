@@ -615,7 +615,7 @@ function cmpHtml(){var b=box(),cur=S(),k=key(),SH=BZ.SH["sh:"+k]||null,R=b.L.map
  var types=[];R.forEach(function(q){q[1].T.forEach(function(t){if(types.indexOf(t.t)<0)types.push(t.t)})});types.sort(function(a,c){return parseFloat(a)-parseFloat(c)});
  var grps=[];R.forEach(function(q){Object.keys(q[1].grp||{}).forEach(function(g){if(grps.indexOf(g)<0)grps.push(g)})});
  var uni=function(x){return x.mode==="uni"},due=function(x,o){return uni(x)&&o.memN&&o.oldTotE?(o.memS-o.oldTotE*o.ratio/100)/o.memN:null},gen=function(o){return o.T.reduce(function(a,t){return a+(t.s||0)},0)};
- var h=hd+'<body><h1>'+E(ttl)+'</h1><div class="sub">가설계 안별 비교표 ('+R.length+'개 안) · '+today()+'</div>'+
+ var h=hd+'<body>'+cmpCover(R,cur,ttl,SH)+'<h1>'+E(ttl)+'</h1><div class="sub">가설계 안별 비교표 ('+R.length+'개 안) · '+today()+'</div>'+
  (SH?'<div class="cov">'+phFig(SH.site,cur,calc(cur),"3d","[사진 1] 사업 구역과 배치 구상 (조감) — "+E(cur.nm),"실제 위성 사진 위에 계획 동을 높이에 비례해 세움 · 붉은 선 = 구역 경계 · 숫자 = 층수")+'</div>':'')+
  (b.sum?'<div class="sum"><b>검토 요약</b><ul>'+String(b.sum).split(/\n+/).filter(Boolean).map(function(x){return'<li>'+E(x)+'</li>'}).join("")+'</ul></div>':'')+
  (SH&&(SH.wide||SH.area)?H("위치 및 현재 모습",1)+(SH.area?phFig(SH.area,cur,calc(cur),"area","[사진 2] 입지도 — 주변 학교·생활권 시설","번호 = 주변 시설 · 붉은 선 = 사업 구역"):'')+'<div class="cov c4">'+phFig(SH.site,cur,calc(cur),"cur","[사진 3] 현재 모습","위성 사진 (Esri World Imagery) · 붉은 점선 = 구역 경계 (측량 전)")+'</div>':'')+
@@ -715,7 +715,16 @@ var COVCSS='@page:first{margin:0;@bottom-center{content:none}}'+
  '.cvP img.rdi{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}.cvP .ph img{height:100%;filter:saturate(.82) brightness(.95)}.cvP .lg,.cvP .sb,.cvP .na{display:none}'+
  '.cvP:before{content:"";position:absolute;left:0;right:0;top:0;height:10mm;background:linear-gradient(#1c2024,rgba(28,32,36,0));z-index:2}'+
  '.cvP .pl{height:100%;display:flex;align-items:center;justify-content:center;background:#eef0ec;padding:10mm;box-sizing:border-box}'+
+ '.cvC .cvK div{padding:3.2mm 0}.cvC .cvK b{font-size:20pt}.cv em.cvN{font-style:normal;color:#ec8a55;font-weight:700;font-size:11.5pt}'+
  '.cvF{display:flex;justify-content:space-between;gap:10mm;padding:5mm 20mm 6mm;font-size:10.5pt;color:#9aa2a8}.cvF b{color:#e6e9eb;font-weight:600}';
+function cmpCover(R,cur,ttl,SH){var k=key(),pick=null;for(var i=R.length-1;i>=0;i--){var z=BZ.SH["rd:"+k+"|"+R[i][0].nm];if(z&&z.img){pick=[R[i],z];break}}
+ var rows=R.map(function(q){var x=q[0],o=q[1],ad=avgDue(x,o),ng=String(ad).charAt(0)==="-",sub=pct(o.farUse||o.farE)+(x.mode==="uni"&&OT(x)?" · 비례율 "+pct(o.ratio):"")+(ad!=="—"?"<br>평균 "+(ng?"환급 "+String(ad).slice(1):"분담 "+ad)+"억":"");return'<div><b>'+n0(o.units)+'<small>세대</small></b><span><em class="cvN">'+E(x.nm)+'</em><br>'+sub+'</span></div>'});
+ var pic=pick?'<img class="rdi" src="'+pick[1].img+'" alt="">':SH&&SH.site?phFig(SH.site,cur,calc(cur),"3d","",""):'';
+ return'<div class="cv cvC"><div class="cvT"><div><i class="cvL"></i><div class="cvE">가설계 · 안별 비교</div>'+(cur.addr?'<div class="cvA">'+E(cur.addr)+'</div>':'<div class="cvA"></div>')+
+  '<h1>'+E(ttl)+'</h1><div class="cvS">가설계 안별 비교표 ('+R.length+'개 안)<em>'+today().replace(/-/g,". ")+'.</em></div>'+
+  '<p class="cvD">이 자료는 정비계획 입안 전 사전 검토용 가설계 비교입니다. 용도지역·용적률 완화·특별법 대상 여부와 측량·심의·감정평가·시공자 견적에 따라 달라지며, 수치는 모두 추정입니다.</p></div>'+
+  '<div class="cvK">'+rows.join("")+'</div></div><div class="cvP">'+pic+'</div>'+
+  '<div class="cvF"><span>'+(pick?'<b>이미지 투시도</b> — '+E(pick[0][0].nm)+' 기준 상상도이며, 실제 동 배치·형태·외관은 건축계획·심의에서 정해집니다':'<b>조감 구상</b> — 구상용')+'</span><span>'+R.length+'개 안 비교</span></div></div>'}
 function coverHtml(s,o,ttl,SH,u){var ad=avgDue(s,o),ng=String(ad).charAt(0)==="-",d=o.oldN?o.units-o.oldN:null,R=[];
  var row=function(v,un,l){R.push('<div><b>'+v+(un?'<small>'+un+'</small>':'')+'</b><span>'+l+'</span></div>')};
  row(n0(o.units),"세대","계획 세대"+(o.oldN?"<br>기존 "+n0(o.oldN)+" → "+(d>=0?"+":"")+n0(d):""));
