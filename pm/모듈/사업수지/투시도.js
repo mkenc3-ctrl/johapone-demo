@@ -94,19 +94,25 @@ export async function make(D,opt){opt=opt||{};
   im.count=n;scene.add(im);}
 
  // ── 동 입면
- function facade(L,F,o){const bw=3.0,cols=Math.max(3,Math.round(L/bw)),PX=24,PY=24,U=3;
+ function facade(L,F,o){const bw=3.0,cols=Math.max(3,Math.round(L/bw)),PX=32,PY=30,U=3;
   const c=cv(cols*PX,F*PY),x=c.getContext('2d'),c2=cv(c.width,c.height),y=c2.getContext('2d');y.fillStyle='#000';y.fillRect(0,0,c.width,c.height);
-  x.fillStyle='#ece7de';x.fillRect(0,0,c.width,c.height);{const wg=y.createLinearGradient(0,c.height,0,0);wg.addColorStop(0,'rgba(255,214,160,.34)');wg.addColorStop(.18,'rgba(255,210,150,.12)');wg.addColorStop(.55,'rgba(255,210,150,.04)');wg.addColorStop(.9,'rgba(255,220,170,.10)');wg.addColorStop(1,'rgba(255,225,180,.2)');y.fillStyle=wg;y.fillRect(0,0,c.width,c.height)}
+  x.fillStyle='#ece7de';x.fillRect(0,0,c.width,c.height);{const wg=y.createLinearGradient(0,c.height,0,0);wg.addColorStop(0,'rgba(255,212,155,.26)');wg.addColorStop(.12,'rgba(255,208,150,.07)');wg.addColorStop(.45,'rgba(255,214,160,.05)');wg.addColorStop(.7,'rgba(255,218,168,.16)');wg.addColorStop(.88,'rgba(255,222,175,.38)');wg.addColorStop(1,'rgba(255,228,185,.62)');y.fillStyle=wg;y.fillRect(0,0,c.width,c.height)}
   const mid=Math.floor(cols/2),core=o.core?[mid-1,mid]:[];
   for(let f=0;f<F;f++){const fy=(F-1-f)*PY,crown=f>=F-2,base=f<2;
-   for(let u=0;u*U<cols;u++){const on=R()<.5,col=['255,198,125','255,214,160','255,230,190','255,184,105'][Math.floor(R()*4)],a=.55+R()*.45;
+   for(let u=0;u*U<cols;u++){const on=R()<.2,col=['255,198,125','255,214,160','255,230,190','255,184,105'][Math.floor(R()*4)],a=.55+R()*.45;
     for(let k=u*U;k<Math.min(cols,(u+1)*U);k++){const X=k*PX;
      if(crown){x.fillStyle='#4e5862';x.fillRect(X,fy,PX,PY);continue}
      if(core.includes(k)){x.fillStyle='#2d3a4a';x.fillRect(X,fy,PX,PY);if(f%3!==1){y.fillStyle='rgba(225,236,255,.55)';y.fillRect(X+2,fy+2,PX-4,PY-4)}continue}
      const wx=X+2,ww=PX-4,wy=fy+3,wh=PY-9;
      if(base){x.fillStyle='#e6cfa6';x.fillRect(X+1,fy+1,PX-2,PY-2);y.fillStyle='rgba(255,205,140,1)';y.fillRect(X+1,fy+1,PX-2,PY-2);continue}
-     const gl=x.createLinearGradient(0,wy,0,wy+wh);gl.addColorStop(0,'#4b5d77');gl.addColorStop(1,'#1d2631');x.fillStyle=gl;x.fillRect(wx,wy,ww,wh);
-     if(on&&R()>.12){y.fillStyle=`rgba(${col},${a*(0.75+R()*.25)})`;y.fillRect(wx,wy,ww,wh);x.fillStyle=`rgba(${col},.9)`;x.fillRect(wx,wy,ww,wh);if(R()<.35){x.fillStyle='rgba(110,80,55,.4)';x.fillRect(wx+ww*.6,wy,ww*.4,wh)}}
+     x.fillStyle='#c9c4bb';x.fillRect(wx-1,wy-1,ww+2,wh+2);
+     const gl=x.createLinearGradient(0,wy,0,wy+wh);gl.addColorStop(0,'#55688a');gl.addColorStop(.45,'#2c3a4e');gl.addColorStop(1,'#1a222d');x.fillStyle=gl;x.fillRect(wx,wy,ww,wh);
+     if(on&&R()>.12){const aa=a*(0.55+R()*.25),tv=R()<.025;const ig=y.createLinearGradient(0,wy,0,wy+wh);ig.addColorStop(0,`rgba(${tv?'170,200,255':col},${aa})`);ig.addColorStop(1,`rgba(${tv?'120,150,230':col},${aa*.55})`);y.fillStyle=ig;y.fillRect(wx,wy,ww,wh);
+      const xg=x.createLinearGradient(0,wy,0,wy+wh);xg.addColorStop(0,`rgba(${tv?'180,205,255':col},.95)`);xg.addColorStop(1,`rgba(${tv?'110,140,210':col},.7)`);x.fillStyle=xg;x.fillRect(wx,wy,ww,wh);
+      const cr=R();if(cr<.3){x.fillStyle='rgba(120,88,60,.45)';x.fillRect(wx,wy,ww*.22,wh);x.fillRect(wx+ww*.78,wy,ww*.22,wh);y.fillStyle='rgba(0,0,0,.4)';y.fillRect(wx,wy,ww*.22,wh);y.fillRect(wx+ww*.78,wy,ww*.22,wh)}
+      else if(cr<.45){x.fillStyle='rgba(90,70,50,.35)';for(let b=wy+2;b<wy+wh;b+=3)x.fillRect(wx,b,ww,1);}}
+     else if(R()<.15){x.fillStyle='rgba(255,220,170,.12)';x.fillRect(wx,wy,ww,wh*.4)}
+     x.fillStyle='rgba(200,196,188,.9)';x.fillRect(wx+ww/2-1,wy,2,wh);x.fillRect(wx,wy+wh*.28,ww,1);y.fillStyle='rgba(0,0,0,1)';y.fillRect(wx+ww/2-1,wy,2,wh);
     }}
    if(!crown){x.fillStyle='#f7f4ee';x.fillRect(0,fy+PY-6,c.width,3);x.fillStyle='rgba(150,170,190,.5)';x.fillRect(0,fy+PY-9,c.width,3)}}
   // 꼭대기 세로 조명
@@ -118,6 +124,7 @@ export async function make(D,opt){opt=opt||{};
  const roofM=new THREE.MeshStandardMaterial({color:PL?'#f2f0ea':'#3c4249',roughness:.9}),darkM=new THREE.MeshStandardMaterial({color:PL?'#7b848b':'#2b3036',roughness:.6}),
   lightM=PL?new THREE.MeshStandardMaterial({color:'#8d969c'}):new THREE.MeshBasicMaterial({color:'#ffe3b4'}),slabM=new THREE.MeshStandardMaterial({color:'#f1ede6',roughness:.6});
  const addBox=(w,h,d,x,yy,z,an,mat,cs)=>{const ms=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);ms.position.set(x,yy,z);ms.rotation.y=-an;if(cs){ms.castShadow=true;ms.receiveShadow=true}scene.add(ms);return ms};
+ const BAL=[],RAIL=[],FIN=[];
  const off=(c,an,a,b)=>[c[0]+Math.cos(an)*a-Math.sin(an)*b,c[1]+Math.sin(an)*a+Math.cos(an)*b];
  D.bld.forEach((b,i)=>{const P=b.q.map(W),e0=[P[1][0]-P[0][0],P[1][1]-P[0][1]],e1=[P[2][0]-P[1][0],P[2][1]-P[1][1]];let L0=Math.hypot(...e0),L1=Math.hypot(...e1),an=Math.atan2(e0[1],e0[0]);
   const c=ctr(P),F=b.f,H=F*flh,tower=Math.max(L0,L1)/Math.min(L0,L1)<1.6;
@@ -125,6 +132,12 @@ export async function make(D,opt){opt=opt||{};
   parts.forEach((pt,j)=>{const [w,d,dx,dz]=pt,q=off(c,an,dx,dz);
    const mats=[facade(d,F,{core:j===0}),facade(d,F,{}),roofM,roofM,facade(w,F,{core:j===1||!tower}),facade(w,F,{})];
    addBox(w,H,d,q[0],H/2,q[1],an,mats,true);
+   if(!PL){const ax=tower?(j===0?'z':'x'):'z',span=ax==='z'?w:d,half=ax==='z'?d/2:w/2;
+    [1,-1].forEach(sg=>{for(let f=2;f<F-2;f++){const yy=f*flh;
+      const lp=ax==='z'?[0,sg*(half+.55)]:[sg*(half+.55),0],rp=ax==='z'?[0,sg*(half+1.08)]:[sg*(half+1.08),0],P1=off(q,an,lp[0],lp[1]),P2=off(q,an,rp[0],rp[1]);
+      BAL.push([P1[0],yy,P1[1],ax==='z'?span*.94:1.1,.2,ax==='z'?1.1:span*.94,an]);RAIL.push([P2[0],yy+.6,P2[1],ax==='z'?span*.94:.05,1.0,ax==='z'?.05:span*.94,an])}
+     const nf=Math.max(2,Math.round(span/9));for(let k=0;k<=nf;k++){const t=-span*.47+span*.94*k/nf,lp=ax==='z'?[t,sg*(half+.6)]:[sg*(half+.6),t],P=off(q,an,lp[0],lp[1]),h0=2*flh,h1=(F-2)*flh;
+      FIN.push([P[0],(h0+h1)/2,P[1],ax==='z'?.32:1.25,h1-h0,ax==='z'?1.25:.32,an])}})}
    // 꼭대기 조명 틀
    const fh=4.5;[[w/2,0,.5,d+.4],[-w/2,0,.5,d+.4],[0,d/2,w+.4,.5],[0,-d/2,w+.4,.5]].forEach(r=>{const z=off(q,an,r[0],r[1]);addBox(r[2],.35,r[3],z[0],H+fh,z[1],an,lightM);addBox(r[2],.6,r[3],z[0],H+fh+.45,z[1],an,darkM)});
    [[w/2,d/2],[w/2,-d/2],[-w/2,d/2],[-w/2,-d/2]].forEach(r=>{const z=off(q,an,r[0],r[1]);addBox(.5,fh,.5,z[0],H+fh/2,z[1],an,darkM)});
@@ -132,6 +145,11 @@ export async function make(D,opt){opt=opt||{};
    addBox(w+2.4,.45,d+2.4,q[0],2*flh+.2,q[1],an,slabM,true)});
   addBox(L0*.3,4,L1*.3,c[0],H+2,c[1],an,darkM,true);
  });
+ // ── 발코니·난간·벽기둥 (한꺼번에)
+ {const M=new THREE.Matrix4(),Qt=new THREE.Quaternion(),E0=new THREE.Euler(),put=(L,mat,cs)=>{if(!L.length)return;const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat,L.length);L.forEach((b,i)=>{E0.set(0,-b[6],0);Qt.setFromEuler(E0);M.compose(new THREE.Vector3(b[0],b[1],b[2]),Qt,new THREE.Vector3(b[3],b[4],b[5]));im.setMatrixAt(i,M)});if(cs){im.castShadow=true;im.receiveShadow=true}scene.add(im)};
+  put(BAL,new THREE.MeshStandardMaterial({color:'#efebe4',roughness:.55,emissive:'#4a3a28',emissiveIntensity:.25}),true);{const fc=cv(4,256),fg=fc.getContext('2d'),gr=fg.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#fff1d6');gr.addColorStop(.25,'#c9a878');gr.addColorStop(.6,'#3a2c1c');gr.addColorStop(.92,'#2a2016');gr.addColorStop(1,'#a98c66');fg.fillStyle=gr;fg.fillRect(0,0,4,256);
+   put(FIN,new THREE.MeshStandardMaterial({color:'#e6e1d8',roughness:.6,emissive:'#ffd9a8',emissiveIntensity:1.1,emissiveMap:ct(fc)}),true)}
+  put(RAIL,new THREE.MeshStandardMaterial({color:'#a9bdd0',roughness:.08,metalness:.3,transparent:true,opacity:.3,depthWrite:false}),false)}
  // ── 나무
  {const pts=[];ZS.forEach(V=>{const xs=V.map(p=>p[0]),ys=V.map(p=>p[1]),stp=4.8/m;for(let yy=Math.min(...ys);yy<Math.max(...ys);yy+=stp)for(let xx=Math.min(...xs);xx<Math.max(...xs);xx+=stp){const p=[xx+(R()-.5)*stp,yy+(R()-.5)*stp];
    if(!pip(p,sc(V,0.978)))continue;if(BQ.some(q=>pip(p,grow(q,10/m))))continue;if(pip(p,sc(V,0.95))&&!pip(p,sc(V,0.91)))continue;
@@ -169,8 +187,8 @@ export async function make(D,opt){opt=opt||{};
   out.lab=D.bld.map((b,i)=>{const P=b.q.map(W),cc=ctr(P);return pj([cc[0],b.f*flh,cc[1]]).concat([b.f])});
   const n0=pj([0,0,0]),n1=pj([0,0,-100]);out.north=Math.atan2(n1[0]-n0[0],-(n1[1]-n0[1]))*180/Math.PI;out.mpx=(2*sx)/VW;
   ren.dispose();return out}
- const cam=new THREE.PerspectiveCamera(opt.fov||40,VW/VH,1,12000);
- const az=(opt.az==null?22:opt.az)*Math.PI/180,el=(opt.el||9)*Math.PI/180,dist=(opt.d||1.0)*ext+160,ty=opt.ty||48;
+ const cam=new THREE.PerspectiveCamera(opt.fov||42,VW/VH,1,12000);
+ const az=(opt.az==null?22:opt.az)*Math.PI/180,el=(opt.el||8)*Math.PI/180,dist=(opt.d||0.8)*ext+140,ty=opt.ty||52;
  cam.position.set(Math.sin(az)*Math.cos(el)*dist,ty+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);
  cam.lookAt(-Math.sin(az)*ext*.25,ty,-Math.cos(az)*ext*.25);
  const comp=new EffectComposer(ren);comp.setSize(VW,VH);comp.addPass(new RenderPass(scene,cam));
