@@ -188,7 +188,7 @@ dialog input{width:100%;padding:8px;margin:4px 0 12px;border:1px solid var(--lin
 .rep section{margin:12px 0;break-inside:avoid}.rep h2{font-size:17px;margin:0 0 4px;border-left:5px solid var(--acc);padding-left:8px}.rep h2 small{font-weight:400;color:#555;font-size:13px}.rep h3{font-size:14px;margin:8px 0 2px;color:#444}.rep ul{margin:0;padding-left:18px}.rep li{font-size:14px;line-height:1.55;overflow-wrap:anywhere}.rep li.lt{color:var(--warn)}
 @media print{body{padding:0!important;background:#fff}body *{visibility:hidden}#rep,#rep *{visibility:visible}#rep{position:absolute;left:0;top:0;width:100%;border:none;padding:0}.noprint{display:none}@page{size:A4;margin:15mm}}
 .lgbox{border:2px solid var(--gold);background:var(--now);padding:8px 10px;margin:8px 0}.lgh{font-weight:700;margin-bottom:4px}.lgh span{font-weight:400;font-size:12px;color:#7a5b00;margin-left:6px}.lgr{border-top:1px dashed #c9d1d8;padding:6px 0;position:relative;padding-right:64px}.lgr small{display:block;color:#555}.lgr .lgl{font-size:12px;color:#7a5b00}.lgr.lt b{color:var(--warn)}.lgr .sm2{position:absolute;right:0;top:6px;padding:4px 8px;font-size:13px}.upn.lg{border-color:var(--gold);background:var(--now)}
-.alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:4px 0 12px}.alb figure{margin:0;background:#fff;border:1px solid var(--line)}.alb .th{display:block;width:100%;aspect-ratio:1;background:#eee;margin:0}.alb .th img{width:100%;height:100%;object-fit:cover;display:block}.alb figcaption{font-size:13px;padding:4px 6px;line-height:1.4;overflow-wrap:anywhere}
+.alb{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:4px 0 12px}.alb figure{margin:0;background:#fff;border:1px solid var(--line)}.alb .th{display:block;width:100%;aspect-ratio:1;margin:0;background:linear-gradient(100deg,#eceef0 30%,#f6f7f8 50%,#eceef0 70%) 0 0/300% 100%;animation:albSh 1.4s linear infinite}@keyframes albSh{to{background-position:-150% 0}}.alb .th:has(img[src]){animation:none;background:#eee}.alb .th img{width:100%;height:100%;object-fit:cover;display:block}.alb figcaption{font-size:13px;padding:5px 7px 6px;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ev small.rp{display:inline;color:#666;font-weight:400}
 .qph{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 10px}.qph .qb{padding:6px 10px;font-size:14px}
 .stf{border:1px solid var(--line);background:#fff;padding:8px 10px;margin:8px 0}.stf summary{font-weight:700;cursor:pointer}.stf table{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.stf th,.stf td{border-top:1px solid var(--line);padding:5px 4px;text-align:left}.stf td.lt{color:var(--warn);font-weight:700}
@@ -242,6 +242,7 @@ body.hc{--sub:#222;--line:#555}body.hc,body.hc .sm,body.hc small{color:#000!impo
 .exs{display:flex;flex-direction:column;gap:6px}
 .ctS{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end}.ctS div{display:flex;flex-direction:column}.ctS small{font-size:13px;color:var(--sub)}.ctS b{font-size:21px;font-variant-numeric:tabular-nums}.ctS p{flex-basis:100%;margin:2px 0 0;font-size:14px;color:var(--sub)}
 .ctN{font-size:14px;color:var(--sub)}
+.mpG{margin:18px 0 4px;font-size:15px;border-bottom:2px solid var(--ink);padding-bottom:4px}.mpG small{font-weight:500;color:var(--sub);font-size:13px}
 .pmRow .bd>b>small{display:inline;font-weight:500;color:var(--sub)}.exg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}.exg small{color:var(--sub);margin-right:4px}.upn.newrp b{color:#0b6e4f}b.at{color:#0b6e4f;background:#e3f4ec;padding:0 3px;border-radius:3px}
 .mic{margin-top:6px}.mic.on{background:var(--warn);color:#fff}.stc{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:14px}.stc input{width:20px;height:20px}
 .it.pinned{border-left:4px solid var(--warn)}.pinb{color:var(--warn);margin-right:4px}.upn.pinu b{color:var(--warn)}
@@ -945,7 +946,7 @@ function api(p,o){o=o||{};o.headers=Object.assign({"X-PM":"1"},o.headers||{});re
 // ── 저장 (실행기로 열면 폴더 안 파일, 아니면 이 브라우저) ──
 function lsGet(){try{return JSON.parse(localStorage.getItem("pm_state")||"null")}catch(e){return null}}
 function save(){try{localStorage.setItem("pm_state",JSON.stringify(ST))}catch(e){}
- if(SERVER){clearTimeout(saveT);saveT=setTimeout(function(){api("/api/state",{method:"POST",body:JSON.stringify(ST)}).catch(function(){toast("저장 실패 — 인터넷 연결을 확인해 주세요")})},400)}}
+ if(SERVER){clearTimeout(saveT);saveT=setTimeout(function(){api("/api/state",{method:"POST",body:JSON.stringify(ST)}).then(function(r){if(r&&r.ok===false)toast("저장 실패 — "+(r.msg||r.error||"잠시 뒤 다시 해 주세요"))}).catch(function(){toast("저장 실패 — 인터넷 연결을 확인해 주세요")})},400)}}
 function S(){return SITES[cur]||SITES[0]||{name:"(현장 없음)",info:[],log:[],outputs:[]}}
 function SS(){var n=S().name;ST.sites[n]=ST.sites[n]||{chk:{},mylog:[]};return ST.sites[n]}
 function KIND(){return S().kind||"정비사업"}
@@ -2044,8 +2045,8 @@ function rtBlank(){return{v:1,title:"OO구역 재개발정비사업",org:"(가�
 function rtRefsDef(){return RT_REFS.filter(function(r){return r.b}).map(function(r){return Object.assign({},r)})}
 var RT=null;
 // 저장: pm_rt = {site:지금 현장, sites:{현장이름:{cur,saved,base,at}}} — PC에서는 문서함/현장/05_사업수지·분담금/비례율계산_현장.json 에도 자동 저장
-function rtAll(){var A;try{A=JSON.parse(localStorage.getItem("pm_rt")||"null")}catch(e){}A=A||{};if(!A.sites){var old=A.cur||A.saved||A.base?{cur:A.cur,saved:A.saved||[],base:A.base}:null;A={site:"",sites:{}};if(old){var o8=SITES.filter(function(x){return(x.ratio||[]).length})[0];A.site=o8?o8.name:"새 현장";A.sites[A.site]=old}}return A}
-function rtAllPut(A){try{localStorage.setItem("pm_rt",JSON.stringify(A))}catch(e){toast("이 기기에 저장하지 못했습니다")}}
+function rtAll(){var A;try{A=JSON.parse(localStorage.getItem("pm_rt"+(window.PMB&&PMB.demo?"_demo":""))||"null")}catch(e){}A=A||{};if(!A.sites){var old=A.cur||A.saved||A.base?{cur:A.cur,saved:A.saved||[],base:A.base}:null;A={site:"",sites:{}};if(old){var o8=SITES.filter(function(x){return(x.ratio||[]).length})[0];A.site=o8?o8.name:"새 현장";A.sites[A.site]=old}}return A}
+function rtAllPut(A){try{localStorage.setItem("pm_rt"+(window.PMB&&PMB.demo?"_demo":""),JSON.stringify(A))}catch(e){toast("이 기기에 저장하지 못했습니다")}}
 function rtSiteNm(){var A=rtAll();if(!A.site){var p=SITES.filter(function(x){return(x.ratio||[]).length})[0];A.site=(p||S()||{}).name||"새 현장";rtAllPut(A)}return A.site}
 function rtLs(){var A=rtAll(),n=rtSiteNm();return(A=rtAll()).sites[n]||{saved:[]}}
 var RT_SV=null,RT_SVST="";
@@ -2673,7 +2674,7 @@ function evCsv(){var q=function(v){v=String(v==null?"":v);return/[",\n]/.test(v)
 function render(){
  $("siteSel").innerHTML=CATS.map(function(c){var opts=SITES.map(function(x,i){return catOf(x)===c?'<option value="'+i+'"'+(i===cur?" selected":"")+'>'+esc(nm(x))+'</option>':''}).join("");return opts?'<optgroup label="'+c+'">'+opts+'</optgroup>':''}).join("");
  $("catTag").textContent=catOf(S());$("catTag").className="cat c"+CATS.indexOf(catOf(S()));
- var BV=/^(전체|일정|올리기|연락처|명함|직원|현장삭제|가설계|보고서|사진|사용법|찾기|경비|비례율|주변 비례율|전국 정비사업|PM업무|열람기록)$/.test(view);$("tabs").hidden=BV;$("catTag").hidden=BV;$("tabs").innerHTML=TABS.filter(function(t){return t[0]!=="전체"}).map(function(t){return'<button class="'+(t[0]===view?"on":"")+'" onclick="go(\''+t[0]+'\')"><b>'+(window.icSvg&&TABI[t[0]]?icSvg(TABI[t[0]]):t[1])+'</b>'+t[0]+'</button>'}).join("");
+ var BV=/^(전체|일정|올리기|연락처|명함|직원|현장삭제|가설계|보고서|사진|사용법|찾기|경비|비례율|주변 비례율|전국 정비사업|PM업무|열람기록|지도|최근문서|비교표)$/.test(view);$("tabs").hidden=BV;$("catTag").hidden=BV;$("tabs").innerHTML=TABS.filter(function(t){return t[0]!=="전체"}).map(function(t){return'<button class="'+(t[0]===view?"on":"")+'" onclick="go(\''+t[0]+'\')"><b>'+(window.icSvg&&TABI[t[0]]?icSvg(TABI[t[0]]):t[1])+'</b>'+t[0]+'</button>'}).join("");
  $("side").innerHTML=side();$("curName").textContent=view==="전체"?"":BV?({PM업무:"PM 업무",현장삭제:"현장 삭제",올리기:"여기에 올리기",찾기:"전체 찾기",경비:"경비·입금",사진:"사진첩"}[view]||view):nm(S());
  $("main").innerHTML={전체:overview,홈:home,단계:stages,서류:docs,결과:results,기록:logs,일정:bdSched,올리기:bdPost,연락처:contacts,명함:function(){return window.BC?BC.view():""},직원:function(){return window.SF?SF.view():""},현장삭제:sdView,가설계:function(){return window.BZ?BZ.view():""},보고서:report,사진:album,사용법:help,찾기:findAll,경비:expView,비례율:rtView,"주변 비례율":rtNearView,"전국 정비사업":nzView,PM업무:pmView,집계:cntView,동의율:ccView,열람기록:piView,지도:mapView,최근문서:rcView,비교표:cmpView}[view]();bdThumbs();
  if(BD.pre){var ps=$(view==="일정"?"evS":"poS");if(ps){ps.value=BD.pre;BD.pre=""}}
@@ -2971,7 +2972,8 @@ function zoneTg(btn){var box=btn.parentNode.querySelector(".zoneBox"),s=SITES.fi
  rtLeaflet(function(){var m=L.map(box.querySelector(".zoneMap"),{scrollWheelZoom:false});box._map=m;L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);var p=L.polygon(s.zone,{color:"#d00",weight:3,fillColor:"#f33",fillOpacity:.12}).addTo(m).bindTooltip(nm(s)+" 정비구역",{sticky:true});box._pg=p;m.fitBounds(p.getBounds().pad(.15))})}
 function mapView(){var L=SITES.map(function(s,i){return{s:s,i:i,q:mapQ(s)}}).filter(function(x){return x.q});
  return'<div class="card"><h3>🗺 현장 지도</h3><p class="sm">현장을 누르면 카카오맵에서 그 위치가 열립니다. 폰에서는 카카오맵 앱으로 열립니다.</p><p><button class="btn p" onclick="allCopy()">📋 전체 현장 현황 복사 (카톡용)</button></p>'+
-  L.map(function(x){return'<div class="doc"><span class="ext">📍</span><div class="n"><b>'+esc(nm(x.s))+'</b><small>'+esc(x.q)+'</small></div><div class="acts"><button class="btn p" onclick="mapOpen(this.dataset.q)" data-q="'+esc(x.q)+'">지도</button> <button class="btn" onclick="pick('+x.i+')">현장</button></div></div>'}).join("")+
+  (function(){var G={},O=[];L.forEach(function(x){var d=sido(x.s),k=d?d[0]:(isSite(x.s)?"지역 미상":"기타 업무");if(!G[k]){G[k]=[];O.push(k)}G[k].push(x)});O.sort(function(a,b){return(/기타|미상/.test(a)?1:0)-(/기타|미상/.test(b)?1:0)});
+   return O.map(function(k){return'<h4 class="mpG">'+esc(k)+' <small>'+G[k].length+'곳</small></h4>'+G[k].map(function(x){var st=stOf(x.s);return'<div class="doc"><span class="ext">📍</span><div class="n"><b>'+esc(nm(x.s))+'</b><small>'+esc(x.q)+(st&&isSite(x.s)?' · '+st.no+'단계 '+esc(st.title):'')+'</small></div><div class="acts"><button class="btn p" onclick="mapOpen(this.dataset.q)" data-q="'+esc(x.q)+'">지도</button> <button class="btn" onclick="pick('+x.i+')">현장</button></div></div>'}).join("")}).join("")})()+
   '</div>'}
 function isSite(s){var c=catOf(s);return c==="정비사업 현장"||c==="보관 현장"||c==="총회대행"}
 function sido(s){if(!isSite(s))return null;var t=(s.region||"")+" "+(s.place||"");for(var i=0;i<SIDO.length;i++)if(SIDO[i][1].test(t))return SIDO[i];return null}
@@ -3381,6 +3383,7 @@ function phPut(a){try{localStorage.setItem("pm_phsites",JSON.stringify(a))}catch
 function nsHave(n){return SITES.some(function(x){return x.name===n})}
 function addSite(){var n=nsName.value.trim().replace(/[\\/:*?"<>|]/g,"");if(!n)return toast("현장 이름을 넣어 주세요");
  if(nsHave(n))return toast("같은 이름이 있습니다");
+ if(isHid(n))return toast("「현장 삭제하기」에서 뺀 현장에 같은 이름이 있습니다 — 거기서 되살리거나 다른 이름을 넣어 주세요");
  var o=nsMake({name:n,region:nsRegion.value.trim(),kind:nsKind.value,place:nsPlace.value.trim()},window.__AT?"폰":"");
  ST.localSites.push(o);SITES.push(o);cur=SITES.length-1;save();
  if(window.__AT){var P=phGet();P.push(o);phPut(P);if(BD.ready)bdLoad();else bdInit()}
@@ -3445,7 +3448,7 @@ function boot(st){if(st&&st.sites)ST=st;ST.localSites=ST.localSites||[];
  history.replaceState(snap(),"");render()}
 window.addEventListener("beforeunload",function(){try{localStorage.setItem("pm_site",S().name)}catch(e){}});
 if(location.protocol.indexOf("http")===0){
- api("/api/state").then(function(st){SERVER=true;boot(st)}).catch(function(){boot(lsGet())});
+ api("/api/state").then(function(st){if(st&&st.ok===false&&(st.error||st.msg))throw st;SERVER=true;boot(st)}).catch(function(){boot(lsGet())});
 }else boot(lsGet());
 </script><script>/* 체험판 띠·돌아가기 (2026-11-22) */
 (function(){try{

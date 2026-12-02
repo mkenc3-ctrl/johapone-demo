@@ -42,7 +42,7 @@
       return new Promise(function (ok, no) {
         var t = d.transaction(store, mode), s = t.objectStore(store), out;
         var r = fn(s); if (r) r.onsuccess = function () { out = r.result; };
-        t.oncomplete = function () { ok(out); }; t.onerror = function () { no(t.error); };
+        t.oncomplete = function () { ok(out); }; t.onerror = function () { no(t.error); }; t.onabort = function () { no(t.error || new Error('저장 공간이 모자라 저장하지 못했습니다')); };
       });
     });
   }
