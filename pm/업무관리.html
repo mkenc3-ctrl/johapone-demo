@@ -8,6 +8,7 @@
 <script src="모듈/명함관리/화면.js"></script>
 <script src="모듈/직원관리/화면.js"></script>
 <script src="모듈/사업수지/화면.js"></script>
+<script src="모듈/지도3D/화면.js"></script>
 <style>
 :root{--paper:#fff;--card:#fff;--ink:#151719;--sub:#5f6368;--line:#e1e3e6;--line2:#c6c9cd;--acc:#151719;--acc2:#eef0f2;--gold:#97763a;--now:#edf1f4;--ok:#2f6b45;--warn:#b3261e;--red:#b3261e}
 *{box-sizing:border-box}
@@ -2550,6 +2551,7 @@ function rtMapGo(){var el=$("rtMap");if(!el)return;rtLeaflet(function(){el=$("rt
  var rtSame=function(n){return String(n).replace(/\s*\(.*?\)|\s*(재건축|재개발)|구역|\s/g,"")},rtZN=rtZones().map(function(z){return rtSame(z.n)});
  if(RT_CTX)RT_CW.forEach(function(c){if(rtZN.indexOf(rtSame(c.n))>=0)return;L.marker([c.lat,c.lng],{icon:L.divIcon({className:"",html:'<div class="rtCtx s'+c.p+'"><i></i>'+esc(c.n.replace(/\s*\(.*\)/,""))+'</div>',iconSize:null}),zIndexOffset:-200}).addTo(m).on("click",function(){toast(c.n+" · "+c.t+" · "+RT_PH[c.p-1]+" — "+c.s+(c.b?" · 시공 "+c.b:"")+(c.g?" · 최근 고시 "+c.g[0]+" "+c.g[1]:"")+(c.a?" (위치는 동 기준 대략)":""))})});
  if(RT_MV){m.setView(RT_MV.c,RT_MV.z);RT_MV=null}else if(near.length>1)m.fitBounds(near,{padding:[40,40]});else m.setView(near[0]||[35.18,129.07],near.length?14:11);
+ if(window.MAP3DL)MAP3DL.attach(m,{key:"rt",allow:function(){return!RT_PICK}});
  m.on("click",function(e){if(!RT_PICK)return;var p={lat:+e.latlng.lat.toFixed(5),lng:+e.latlng.lng.toFixed(5)};if(RT_PICK==="ref"&&RT_SEL>=0){RT.refs[RT_SEL].lat=p.lat;RT.refs[RT_SEL].lng=p.lng;toast("구역 위치를 정했습니다")}else if(RT_ON){nlSet({loc:p,addr:"지도에서 고른 곳"});toast("고른 곳 근처 비례율입니다");rtRgeo(p)}else{RT.loc=p;toast("현장 위치를 정했습니다")}RT_PICK=false;RT_MV={c:RT_ON?[p.lat,p.lng]:m.getCenter(),z:RT_ON?Math.min(m.getZoom(),13):m.getZoom()};rtKeep();rtDraw()})})}
 var RT_SA=false;
 function rtSaved(L){var P=rtPresets(),h=`<div class="rtFl"><div class="rtBar"><button class="btn p" onclick="rtSaveAs()">💾 지금 안을 저장하기</button></div><b>저장한 안 · 비교 기준 (${(L.saved||[]).length+P.length}개)</b><p class="sm">「변경 전」으로 고른 안과 비교해서 증감이 나오고, 인쇄 첫 장(변동 보고)이 만들어집니다.</p><div class="rtList">`;
@@ -2969,7 +2971,7 @@ window.addEventListener("popstate",function(e){if(window.__zoneBack){var f=windo
 function zoneArea(V){var R=6378137,t=Math.PI/180,A=0;for(var i=0;i<V.length;i++){var a=V[i],b=V[(i+1)%V.length];A+=(b[1]-a[1])*t*(2+Math.sin(a[0]*t)+Math.sin(b[0]*t))}return Math.abs(A*R*R/2)}
 function zoneTg(btn){var box=btn.parentNode.querySelector(".zoneBox"),s=SITES.filter(function(x){return x.name===btn.dataset.n})[0];if(!box||!s)return;var on=box.hidden;box.hidden=!on;btn.textContent=on?"🗺 정비구역 경계 접기 ▲":"🗺 정비구역 경계 보기 ▼";if(!on||box.dataset.ok)return;box.dataset.ok=1;
  box.innerHTML='<div class="zoneWrap"><div class="zoneMap"></div><button type="button" class="btn zoneFs" onclick="zoneFull(this)">⛶ 전체 화면</button></div><div class="sm">빨간 선 = 정비구역 경계 (지도로 잰 넓이 약 '+Math.round(zoneArea(s.zone)).toLocaleString()+'㎡) · '+esc(s.zoneSrc||"")+'</div>';
- rtLeaflet(function(){var m=L.map(box.querySelector(".zoneMap"),{scrollWheelZoom:false});box._map=m;L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);var p=L.polygon(s.zone,{color:"#d00",weight:3,fillColor:"#f33",fillOpacity:.12}).addTo(m).bindTooltip(nm(s)+" 정비구역",{sticky:true});box._pg=p;m.fitBounds(p.getBounds().pad(.15))})}
+ rtLeaflet(function(){var m=L.map(box.querySelector(".zoneMap"),{scrollWheelZoom:false});box._map=m;L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);var p=L.polygon(s.zone,{color:"#d00",weight:3,fillColor:"#f33",fillOpacity:.12}).addTo(m).bindTooltip(nm(s)+" 정비구역",{sticky:true});box._pg=p;m.fitBounds(p.getBounds().pad(.15));if(window.MAP3DL)box._m3=MAP3DL.attach(m,{key:"zone"})})}
 function mapView(){var L=SITES.map(function(s,i){return{s:s,i:i,q:mapQ(s)}}).filter(function(x){return x.q});
  return'<div class="card"><h3>🗺 현장 지도</h3><p class="sm">현장을 누르면 카카오맵에서 그 위치가 열립니다. 폰에서는 카카오맵 앱으로 열립니다.</p><p><button class="btn p" onclick="allCopy()">📋 전체 현장 현황 복사 (카톡용)</button></p>'+
   (function(){var G={},O=[];L.forEach(function(x){var d=sido(x.s),k=d?d[0]:(isSite(x.s)?"지역 미상":"기타 업무");if(!G[k]){G[k]=[];O.push(k)}G[k].push(x)});O.sort(function(a,b){return(/기타|미상/.test(a)?1:0)-(/기타|미상/.test(b)?1:0)});

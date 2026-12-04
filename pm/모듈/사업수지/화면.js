@@ -201,14 +201,14 @@ function mapInit(){var el=$("bzMap");if(!el)return;leaf().then(function(){if(!$(
  L.control.layers({"일반 지도":osm,"위성 사진 (경계 그리기 좋음)":sat},{"도로 이름 겹치기":lbl},{collapsed:el.offsetWidth<700,position:"topright"}).addTo(m);
  m.on("baselayerchange",function(e){BZ.base=e.layer===sat?"sat":"osm";if(BZ.base==="sat"&&!m.hasLayer(lbl))lbl.addTo(m)});
  if(z)m.fitBounds(L.latLngBounds(z.concat(s.zone2&&s.zone2.length>2?s.zone2:[])),{padding:[30,30]});else m.setView([36.35,127.9],7);
- BZ.lay=L.layerGroup().addTo(m);m.on("click",function(e){if(!BZ.draw)return;var s=S(),p=[+e.latlng.lat.toFixed(7),+e.latlng.lng.toFixed(7)];if(BZ.draw===2)s.zone2=(s.zone2||[]).concat([p]);else s.zone=(s.zone||[]).concat([p]);sv();refresh()});
+ BZ.lay=L.layerGroup().addTo(m);if(window.MAP3DL)BZ.m3=MAP3DL.attach(m,{key:"bz",cut:function(){var s=S();return[s.zone,s.zone2]},allow:function(){return!BZ.draw}});m.on("click",function(e){if(!BZ.draw)return;var s=S(),p=[+e.latlng.lat.toFixed(7),+e.latlng.lng.toFixed(7)];if(BZ.draw===2)s.zone2=(s.zone2||[]).concat([p]);else s.zone=(s.zone||[]).concat([p]);sv();refresh()});
  drawLay()}).catch(function(){var e=$("bzMap");if(e)e.innerHTML='<div class="bzNo">지도를 불러오지 못했습니다 (인터넷 연결 확인). 아래에 면적을 직접 넣어도 됩니다.</div>'})}
-function drawLay(){if(!BZ.map||!BZ.lay)return;var s=S(),o=calc(s);BZ.lay.clearLayers();var z=s.zone||[];
+function drawLay(){if(!BZ.map||!BZ.lay)return;var s=S(),o=calc(s);if(BZ.draw&&BZ.m3&&BZ.m3.on)BZ.m3.set(false);BZ.lay.clearLayers();var z=s.zone||[];
  if(z.length>=2)L.polygon(z,{color:"#a5462a",weight:3,fillColor:"#a5462a",fillOpacity:0.08,dashArray:z.length<3?"6 6":null}).addTo(BZ.lay);
  z.forEach(function(p,i){var mk=L.circleMarker(p,{radius:BZ.draw?7:4,color:"#a5462a",fillColor:"#fff",fillOpacity:1,weight:2}).addTo(BZ.lay);if(BZ.draw)mk.on("click",function(ev){L.DomEvent.stopPropagation(ev);var s=S();s.zone.splice(i,1);sv();refresh()})});
  var lo=layout(s,o);if(s.zone2&&s.zone2.length>=2)L.polygon(s.zone2,{color:"#a5462a",weight:3,fillColor:"#a5462a",fillOpacity:0.08,dashArray:s.zone2.length<3?"6 6":null}).addTo(BZ.lay);(s.zone2||[]).forEach(function(p,i){var mk=L.circleMarker(p,{radius:BZ.draw===2?7:4,color:"#7a3a8a",fillColor:"#fff",fillOpacity:1,weight:2}).addTo(BZ.lay);if(BZ.draw===2)mk.on("click",function(ev){L.DomEvent.stopPropagation(ev);var s=S();s.zone2.splice(i,1);sv();refresh()})});
  if(lo){(lo.strips||[]).slice(1).forEach(function(x){L.polygon(x,{color:"#2f7d4a",weight:1.5,fillColor:"#4caf6e",fillOpacity:0.45}).addTo(BZ.lay)});if(lo.strip)L.polygon(lo.strip,{color:"#2f7d4a",weight:1.5,fillColor:"#4caf6e",fillOpacity:0.45}).bindTooltip("공공기여 부지 (공원·도로 등)",{direction:"center",className:"bzTip"}).addTo(BZ.lay);
- lo.rects.forEach(function(R,i){var f=lo.fls?lo.fls[i]:o.fl,k=o.fl?f/o.fl:1;L.polygon(R,{color:"#1d3d52",weight:1.5,fillColor:k>0.92?"#1f4e6b":k>0.75?"#3d6f8e":"#7aa3bd",fillOpacity:0.75}).bindTooltip((i+1)+"동 · "+f+"층",{direction:"center",className:"bzTip",permanent:o.dong<=30}).addTo(BZ.lay)})}}
+ lo.rects.forEach(function(R,i){var f=lo.fls?lo.fls[i]:o.fl,k=o.fl?f/o.fl:1;L.polygon(R,{color:"#1d3d52",weight:1.5,fillColor:k>0.92?"#1f4e6b":k>0.75?"#3d6f8e":"#7aa3bd",fillOpacity:0.75,h3d:f*2.9+2,fill3d:"#e9eef2"}).bindTooltip((i+1)+"동 · "+f+"층",{direction:"center",className:"bzTip",permanent:o.dong<=30}).addTo(BZ.lay)})}}
 
 // ── 화면 ──
 function css(){if($("bzCss"))return;var st=document.createElement("style");st.id="bzCss";st.textContent=
