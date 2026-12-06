@@ -3,7 +3,7 @@
    - 바탕: 2D와 같은 바탕(일반 지도 = OpenStreetMap, 위성 = Esri) + 주변 건물 입체(OpenFreeMap, 오픈스트리트맵 건물 자료 — 빠진 건물이 있을 수 있음)
    - 2D 지도에 그려진 선·면·점·표시를 그대로 옮김. 면의 options.h3d(미터)가 있으면 그 높이로 세움(가설계 동)
    - opts.cut() → [[위도,경도]…] 목록: 그 안의 지금 건물은 숨김(새 계획과 겹치지 않게)
-   - 고른 방식은 지도 종류(opts.key)마다 이 기기에 기억
+   - 입체가 기본(2026-12-06 사장님). 「평면 2D」를 고르면 지도 종류(opts.key)마다 이 기기에 기억
    MapLibre는 처음 「입체」를 누를 때만 불러옴 */
 (function () {
   var MV = '4.7.1', MLP = null, CDN = 'https://cdn.jsdelivr.net/npm/maplibre-gl@' + MV + '/dist/';
@@ -16,8 +16,9 @@
     });
     return MLP;
   }
+  var LAST = {}; // 같은 지도를 곧바로 다시 그릴 때(화면 새로 그림) 기울기·방향 그대로, 움직임 없이
   function okGL() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
-  function pref(k, v) { try { if (v === undefined) return localStorage.getItem('pm_map3d_' + k) === '1'; localStorage.setItem('pm_map3d_' + k, v ? '1' : '0'); } catch (e) { return false; } }
+  function pref(k, v) { try { if (v === undefined) return localStorage.getItem('pm_map3d_' + k) !== '0'; localStorage.setItem('pm_map3d_' + k, v ? '1' : '0'); } catch (e) { return v === undefined; } }
   var KO = { // MapLibre 단추 안내 글을 한글로
     'NavigationControl.ResetBearing': '북쪽이 위로', 'NavigationControl.ZoomIn': '크게', 'NavigationControl.ZoomOut': '작게',
     'AttributionControl.ToggleAttribution': '지도 출처', 'AttributionControl.MapFeedback': '지도 의견',
@@ -126,7 +127,7 @@
       gl.setFilter('bld', L0.length ? ['!', ['in', ['id'], ['literal', L0]]] : null);
     }
     function on() {
-      if (st.gl || st.busy) return; if (!okGL()) { alert('이 기기에서는 입체 지도를 그릴 수 없습니다.'); api.set(false); return; }
+      if (st.gl || st.busy) return; if (!okGL()) { if (st.user) alert('이 기기에서는 입체 지도를 그릴 수 없습니다.'); api.set(false); return; }
       st.busy = 1;
       var ov = document.createElement('div'); ov.className = 'm3ov'; ov.innerHTML = '<div class="m3gl"></div><div class="m3ld">입체 지도를 불러오는 중…</div>'; C.appendChild(ov); st.ov = ov; // MapLibre가 자기 상자를 relative로 바꾸므로 안쪽 상자에 그림
       L.DomEvent.disableClickPropagation(ov); L.DomEvent.disableScrollPropagation(ov);
@@ -134,7 +135,8 @@
       ml().then(function () {
         st.busy = 0; if (!st.on || st.ov !== ov) return;
         var c = m.getCenter(), z = m.getZoom() - 1, coop = !(m.scrollWheelZoom && m.scrollWheelZoom.enabled());
-        var gl = new maplibregl.Map({ container: ov.querySelector('.m3gl'), style: style(baseOf()), center: [c.lng, c.lat], zoom: z, pitch: 0, bearing: 0, maxPitch: 75, attributionControl: false, cooperativeGestures: coop, locale: KO, dragRotate: true, pitchWithRotate: true });
+        var lv = LAST[key] && Date.now() - LAST[key].t < 180000 ? LAST[key] : null;
+        var gl = new maplibregl.Map({ container: ov.querySelector('.m3gl'), style: style(baseOf()), center: [c.lng, c.lat], zoom: lv ? z + 0.35 : z, pitch: lv ? lv.p : 0, bearing: lv ? lv.b : 0, maxPitch: 75, attributionControl: false, cooperativeGestures: coop, locale: KO, dragRotate: true, pitchWithRotate: true });
         st.gl = gl;
         gl.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left'); gl.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
         gl.on('load', function () {
@@ -145,21 +147,21 @@
           ov.appendChild(h);
           [].forEach.call(ov.querySelectorAll('.maplibregl-compact-show'), function (e) { e.classList.remove('maplibregl-compact-show'); }); // 출처는 ⓘ 눌러 보기
           if (opts.cut) { var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'm3cut'; cb.textContent = '구역 안 지금 건물 보이기'; cb.onclick = function () { st.keep = !st.keep; cb.textContent = st.keep ? '구역 안 지금 건물 숨기기' : '구역 안 지금 건물 보이기'; cut(); }; ov.appendChild(cb); }
-          gl.easeTo({ pitch: opts.pitch || 58, bearing: opts.bearing == null ? -18 : opts.bearing, zoom: z + 0.35, duration: 1100 });
+          if (!lv) gl.easeTo({ pitch: opts.pitch || 58, bearing: opts.bearing == null ? -18 : opts.bearing, zoom: z + 0.35, duration: 1100 });
         });
         gl.on('idle', function () { if (st.gl === gl) { clearTimeout(st.ct); st.ct = setTimeout(cut, 60); } });
         gl.on('error', function () {}); // 바탕 조각 하나가 안 와도 멈추지 않게
         if (window.ResizeObserver) { st.ro = new ResizeObserver(function () { if (st.gl) st.gl.resize(); }); st.ro.observe(C); }
-      }, function () { st.busy = 0; alert('입체 지도를 불러오지 못했습니다 (인터넷 확인).'); api.set(false); });
+      }, function () { st.busy = 0; if (st.user) alert('입체 지도를 불러오지 못했습니다 (인터넷 확인).'); api.set(false); });
     }
     function off() {
-      if (st.gl) { try { var c = st.gl.getCenter(); m.setView([c.lat, c.lng], Math.round((st.gl.getZoom() + 1) * 4) / 4, { animate: false }); } catch (e) {} st.mk.forEach(function (x) { x.remove(); }); st.mk = []; try { st.gl.remove(); } catch (e) {} st.gl = null; }
+      if (st.gl) { try { LAST[key] = { p: st.gl.getPitch(), b: st.gl.getBearing(), t: Date.now() }; } catch (e) {} try { var c = st.gl.getCenter(); m.setView([c.lat, c.lng], Math.round((st.gl.getZoom() + 1) * 4) / 4, { animate: false }); } catch (e) {} st.mk.forEach(function (x) { x.remove(); }); st.mk = []; try { st.gl.remove(); } catch (e) {} st.gl = null; }
       if (st.ro) { st.ro.disconnect(); st.ro = null; }
       if (st.ov && st.ov.parentNode) st.ov.parentNode.removeChild(st.ov); st.ov = null;
       setTimeout(function () { try { m.invalidateSize(); } catch (e) {} }, 0);
     }
     var api = {
-      set: function (v, user) { v = !!v; if (user) pref(key, v); if (v === st.on) return; st.on = v; mark(); if (v) on(); else off(); },
+      set: function (v, user) { v = !!v; st.user = !!user; if (user) pref(key, v); if (v === st.on) return; st.on = v; mark(); if (v) on(); else off(); },
       refresh: function () { if (st.gl) { clearTimeout(st.t); st.t = setTimeout(sync, 80); } },
       get on() { return st.on; }
     };
