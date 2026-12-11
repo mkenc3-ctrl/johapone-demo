@@ -1025,6 +1025,22 @@ function koNum(t) {
     .replace(/%/g, ' 퍼센트');
 }
 (function () { try { if (!window.speechSynthesis || speechSynthesis.__ko) return; var sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = function (u) { try { if (u && u.text) u.text = koNum(u.text); } catch (e) {} return sp(u); }; speechSynthesis.__ko = 1; } catch (e) {} })();
+(function () { // 소리 안내: 기계음 대신 자연스러운 목소리 먼저 (엣지 SunHi Natural > 온라인 자연 음성 > 구글 > 아이폰 향상된 음성 > 기본)
+  try {
+    if (!window.speechSynthesis || speechSynthesis.__nv) return;
+    var S = speechSynthesis, sp = S.speak.bind(S), tk = 0;
+    function rank(v) { var n = v.name || ''; if (/SunHi/i.test(n) && /Natural|Online/i.test(n)) return 0; if (/Natural|Online/i.test(n)) return 1; if (/Google/i.test(n)) return 2; if (/Premium|Enhanced|향상/i.test(n)) return 3; if (/Yuna|유나/i.test(n)) return 4; return v.localService ? 6 : 5; }
+    window.koVoice = function () { var v = S.getVoices().filter(function (x) { return /^ko/i.test(x.lang); }); v.sort(function (a, b) { return rank(a) - rank(b); }); return v[0] || null; };
+    S.speak = function (u) {
+      try { if (u) { var bv = koVoice(); if (bv && (!u.voice || rank(u.voice) > rank(bv))) u.voice = bv; u.lang = 'ko-KR'; if (!u.pitch || u.pitch === 1) u.pitch = 1.02; }
+        // 크롬 온라인 목소리는 15초쯤에서 끊기는 문제가 있어 10초마다 잠깐 멈췄다 이어 말함
+        if (u && u.voice && !u.voice.localService && !tk) tk = setInterval(function () { if (!S.speaking) { clearInterval(tk); tk = 0; return; } if (!S.paused) { S.pause(); S.resume(); } }, 10000);
+      } catch (e) {}
+      return sp(u);
+    };
+    S.__nv = 1; try { S.getVoices(); S.addEventListener('voiceschanged', function () { S.getVoices(); }); } catch (e) {}
+  } catch (e) {}
+})();
 function bdDing(t){if(!BD.bell)return;bdBeep();setTimeout(function(){bdSay(t)},450)}
 function bdBell(){BD.bell=!BD.bell;try{localStorage.setItem("pm_bell",BD.bell?"1":"")}catch(e){}if(BD.bell){bdBeep();bdSay("소리 알림을 켰습니다")}render()}
 function bellBtn(){return'<button class="btn'+(BD.bell?" p":"")+'" onclick="bdBell()">🔔 소리 알림 '+(BD.bell?"켜짐":"꺼짐")+'</button>'}
