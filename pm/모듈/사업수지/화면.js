@@ -471,7 +471,7 @@ function shPut(k,v){return shDb().then(function(d){return new Promise(function(o
 function shAll(){return shDb().then(function(d){return new Promise(function(ok){var o={},q=d.transaction("s").objectStore("s").openCursor();q.onsuccess=function(){var c=q.result;if(c){o[c.key]=c.value;c.continue()}else ok(o)};q.onerror=function(){ok(o)}})})}
 try{shAll().then(function(o){for(var k in o)BZ.SH[k]=o[k]}).catch(function(){})}catch(e){}
 function mp(lat,lng,z){var n=256*Math.pow(2,z),t=lat*Math.PI/180;return[(lng+180)/360*n,(1-Math.log(Math.tan(t)+1/Math.cos(t))/Math.PI)/2*n]}
-function shotMake(pts,maxW,lbl,ratio){var z=19,P,x0,x1,y0,y1,mm=function(a,f){return Math[f].apply(null,a)};
+function shotMake(pts,maxW,lbl,ratio){var z=18,P,x0,x1,y0,y1,mm=function(a,f){return Math[f].apply(null,a)};
  for(;z>=10;z--){P=pts.map(function(q){return mp(q[0],q[1],z)});x0=mm(P.map(function(p){return p[0]}),"min");x1=mm(P.map(function(p){return p[0]}),"max");y0=mm(P.map(function(p){return p[1]}),"min");y1=mm(P.map(function(p){return p[1]}),"max");if((x1-x0)*1.25<=maxW&&(y1-y0)*1.25<=maxW/ratio)break}
  var W=Math.round(Math.min(maxW,Math.max((x1-x0)*1.25,(y1-y0)*1.25*ratio))),H=Math.round(W/ratio),X0=Math.round((x0+x1)/2-W/2),Y0=Math.round((y0+y1)/2-H/2);
  var cv=document.createElement("canvas");cv.width=W;cv.height=H;var cx=cv.getContext("2d");cx.fillStyle="#ddd";cx.fillRect(0,0,W,H);
