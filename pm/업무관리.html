@@ -3,7 +3,7 @@
 <title>정비업체 PM업무관리</title>
 <link rel="icon" href="앱/icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet"><link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<script src="../gate.js"></script><script src="../config.js"></script><script src="pm-bridge.js"></script><script src="../consent.js"></script><script src="공통과정.js"></script><script src="현장/목록.js"></script>
+<script src="../gate.js"></script><script src="../config.js"></script><script src="pm-bridge.js"></script><script src="../consent.js"></script><script src="../scanname.js"></script><script src="공통과정.js"></script><script src="현장/목록.js"></script>
 <script>(window.SITE_FILES||[]).forEach(function(n){document.write('<script src="현장/'+encodeURIComponent(n)+'.js?v='+Date.now()+'"><\/script>')})</script>
 <script src="모듈/명함관리/화면.js"></script>
 <script src="모듈/직원관리/화면.js"></script>
@@ -2888,6 +2888,15 @@ function cntGoal(r){var G=[["과반 (1/2 초과)",1,2,1],["2/3 이상",2,3,0],["
   '<p class="sm">필요한 동의율은 사업 종류·절차(입안 제안·추진위·조합설립·총회 등)마다 다르고 토지면적·동별 요건이 따로 있습니다 → <button class="btn" onclick="go(\'동의율\')">⚖ 절차별 동의율</button></p></div>'}
 function cntGoalSet(){var v=$("goalIn").value;try{localStorage.setItem("pm_goal",v)}catch(e){}render()}
 // 1. 미동의자 명단
+// ── 스캔 동의서 읽어 받음 표시 (2026-12-31) — 조합ONE과 같은 부품(scanname.js). 읽기는 이 PC 안에서만 ──
+function scnPm(r){if(!window.SCN||!SERVER)return"";var L=(r.notAgree||[]),used={},R=L.map(function(x,i){var n=/^\d+$/.test(String(x.no).trim())?+x.no:900000+i;if(used[n])n=900000+i;used[n]=1;return{no:n,mno:String(x.no),name:x.names.join("·"),names:x.names,jibun:(String(x.addr||"").match(/\d+-\d+/)||[""])[0],phone:x.tel||"",x:x}});
+ SCN.init({roster:function(){return R},tenant:"pm-"+CNT.site,esc:esc,toast:toast,zip:function(){return window.JSZip?Promise.resolve(window.JSZip):new Promise(function(ok,no){var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";s.onload=function(){ok(window.JSZip)};s.onerror=function(){no(new Error("압축 도구를 불러오지 못했습니다"))};document.head.appendChild(s)})},other:"조합ONE",applyName:"받음 표시하기",
+  base:function(){var m=rcvOf(),c=R.filter(function(y){return m[y.mno]}).length;return{n:r.total,a:r.agree+c,kind:ccKind(S()),has:function(y){return!!m[y.mno]}}},
+  part:function(y){return y.x.all>1},
+  can:function(k){return k===(SS().scnk||"")},canMsg:"위 「지금 받는 동의서」와 종류가 달라 보기만 합니다.",
+  apply:function(k,A){var a=rcvAll(),m=a[CNT.site]=a[CNT.site]||{},n=0,co=0;A.forEach(function(y){if(y.x.all>1){co++;return}m[y.mno]=today();n++});try{localStorage.setItem("pm_rcv",JSON.stringify(a))}catch(e){}setTimeout(render,0);return n+"명을 받음으로 표시했습니다."+(co?" 공유자가 있는 "+co+"곳은 전원 동의서를 확인하고 직접 표시하세요.":"")}});
+ setTimeout(function(){SCN.mount()},0);
+ return'<div class="card"><h3>스캔 동의서 읽어 받음 표시하기</h3><p class="sm">아직 동의서를 못 받은 '+L.length+'명과 맞춥니다. 이미 받은 사람의 동의서는 못 찾은 것으로 나옵니다.</p><label>지금 받는 동의서 <select onchange="SS().scnk=this.value;save();SCN.redraw()"><option value="">고르세요</option>'+[["c122","정비구역 지정 제안 동의서"],["c4","추진위원회 구성 동의서"],["c6","조합설립 동의서"],["c2","신탁업자 지정 동의서"],["c12","사업시행자 지정 동의서"]].map(function(o){return'<option value="'+o[0]+'"'+(SS().scnk===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select></label></div>'+SCN.html()}
 function cntNa(r){var L=r.notAgree||[];if(!L.length)return'<div class="card"><h3>✅ 미동의자 없음</h3></div>';
  var FL=naApply(L),show=CNT.all?FL:FL.slice(0,30);
  return'<div class="card"><h3>📝 미동의자 명단 '+L.length+'명</h3><p class="sm">동의서를 아직 못 받은 번호입니다. 공유자는 못 받은 사람 이름만 적었습니다.</p>'+
@@ -3286,7 +3295,7 @@ function cntView(){if(!CNT)return'<div class="card"><div class="empty">문서함
  if(r.dupPerson.length)warn.push(["같은 이름·생년월일이 다른 번호에 "+r.dupPerson.length+"건","한 사람이 토지·건물을 따로 가진 경우가 많아 그대로 둡니다. 같은 물건인데 번호만 나뉘었으면 합치세요",r.dupPerson.slice(0,30).map(function(x){return x.name+"("+x.nos.join("·")+"번)"}).join(", ")+(r.dupPerson.length>30?" …":"")]);
  h+='<div class="bzk"><div><small>토지등소유자</small><b>'+r.total+'명</b></div><div><small>동의</small><b>'+r.agree+'명</b></div><div><small>동의율</small><b>'+r.rate.toFixed(2)+'%</b></div><div><small>미동의</small><b>'+(r.total-r.agree)+'명</b></div></div>'+(r.areaT?'<div class="bzk"><div><small>토지면적 (명부 합계)</small><b>'+r.areaT.toLocaleString()+'㎡</b></div><div><small>동의자 토지면적</small><b>'+r.areaA.toLocaleString()+'㎡</b></div><div><small>면적 동의율</small><b>'+(r.areaT?(r.areaA*100/r.areaT).toFixed(2):"0")+'%</b></div></div>':'<p class="sm">명부에 「토지면적」 칸(머리글)이 있으면 토지면적 동의율도 같이 셉니다.</p>')+
   '<p class="sm">기준: 같은 조합원번호 = 1명 · 공유자는 전원 동의해야 동의 · 한 사람이 여러 필지면 한 줄만 표시돼도 동의 · 「소유권대지권」 줄은 뺌</p>'+
-  '<button class="btn p" onclick="go(\'동의율\')">⚖ 절차별 동의율 보기</button> <button class="btn p" onclick="cntCopy()">📋 결과 복사</button> <button class="btn" onclick="cntPrint()">🖨 인쇄</button> <button class="btn" onclick="cntRep()">📑 보고서 엑셀</button> <button class="btn" onclick="openDoc(this,0)" data-f="'+esc(CNT.file)+'" data-r="0">명부 열기</button></div>'+cntGoal(r)+cntNa(r)+cntAddr(r)+cntKind(r)+cntCmpBox()+cntHistBox();
+  '<button class="btn p" onclick="go(\'동의율\')">⚖ 절차별 동의율 보기</button> <button class="btn p" onclick="cntCopy()">📋 결과 복사</button> <button class="btn" onclick="cntPrint()">🖨 인쇄</button> <button class="btn" onclick="cntRep()">📑 보고서 엑셀</button> <button class="btn" onclick="openDoc(this,0)" data-f="'+esc(CNT.file)+'" data-r="0">명부 열기</button></div>'+cntGoal(r)+scnPm(r)+cntNa(r)+cntAddr(r)+cntKind(r)+cntCmpBox()+cntHistBox();
  h+='<div class="card"><h3>'+(warn.length?'⚠ 확인할 곳 '+warn.length+'가지':'✅ 확인할 곳 없음')+'</h3>'+warn.map(function(w){return'<div class="bxs"><div class="bxh">'+esc(w[0])+'</div><p class="sm" style="margin:4px 0">'+esc(w[1])+'</p>'+(w[2]?'<p style="margin:2px 0 8px;font-size:15px;line-height:1.6">'+esc(w[2])+'</p>':'')+'</div>'}).join("")+'</div>';
  return h}
 // ── 🔒 개인정보 열람: 열람 비밀번호 확인 + 누가 언제 열었는지 기록 (2026-11-22) ──
