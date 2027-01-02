@@ -1178,7 +1178,7 @@
     return h + '</details>';
   }
   // 현장 실무 메모: owner-checklist.txt (이상호 대표가 직접 쓰는 파일). [단계표시] 아래 「- 할 일 / ! 현장 주의 / * 실무 요령」
-  var OWNER = {}, OWNER_MARK = { '-': '☐ 할 일', '!': '⚠ 현장 주의', '*': '💡 실무 요령' };
+  var OWNER = {}, OWNER_MARK = { '-': '☐ 할 일', '!': '현장 주의', '*': '실무 요령' };
   function ownerFor(s) { return OWNER[s.id] || OWNER[s.id.replace(/^[rgt](?=c?\d)/, 's').replace(/^sc/, 'c')] || null; }
   function ownerHtml(s, print) {
     var L = ownerFor(s); if (!L || !L.length) return '';
